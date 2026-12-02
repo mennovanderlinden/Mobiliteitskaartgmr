@@ -126,7 +126,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 <p><b>Bedrijventerreinen</b>: werkbestand bedrijventerreinen GMR (stand 26 november 2026), met ligging uit IBIS 2024 en bereikbaarheidsgegevens uit de PVB-datatool (arbeidsplaatsen, fietsafstand tot het station, OV-score bus, fietsscore en de vijf PVB-criteria). De grootte van de cirkel volgt het geschatte aantal arbeidsplaatsen. <span id="zonder"></span></p>
 <p><b>Openbare deelauto’s</b>: Greenwheels en MyWheels, dus auto’s die iedereen met een account kan huren. Particuliere auto’s (SnappCar) en besloten bewonersinitiatieven staan er niet op. De gegevens komen live uit de <a href="https://gedragsbeweging.nl/deelautogmr">deelautokaart GMR</a> en worden op de eerste van elke maand bijgewerkt. Het aantal deelauto’s binnen 500 meter van een terrein komt uit het werkbestand (gemeten vanaf de terreingrens, stand 20 november 2026); bij stations rekent de kaart het live uit.</p>
 <p><b>Stations</b>: alle treinstations in de achttien GMR-gemeenten, plus stations tot zes kilometer buiten de regio (lichter weergegeven). Bron: Rijden de Treinen, stationslijst.</p>
-<p><b>Bus</b>: alle bushaltes met een vertrek op dinsdagochtend, uit de landelijke dienstregeling (GTFS van OVapi). Per halte telt de kaart de vertrekken tussen 07:00 en 10:00 op een dinsdag, beide richtingen samen, gedeeld door drie. Haltes binnen 800 meter van een bedrijventerrein staan standaard aan; de rest kun je aanzetten. In de tabel staat per terrein de drukste halte binnen 800 meter. De dienstregeling wordt elke maand opnieuw ingelezen.</p>
+<p><b>Bus</b>: alle bushaltes met een vertrek op dinsdagochtend, uit de landelijke dienstregeling (GTFS van OVapi). Per halte telt de kaart de vertrekken tussen 07:00 en 10:00 op een dinsdag, beide richtingen samen, gedeeld door drie. Haltes binnen 800 meter van een bedrijventerrein verschijnen en verdwijnen met de terreinen: zet je bijvoorbeeld de longlist aan, dan komen de haltes rond die terreinen erbij. De overige haltes kun je apart aanzetten. In de tabel staat per terrein de drukste halte binnen 800 meter. De dienstregeling wordt elke maand opnieuw ingelezen.</p>
 <p><b>OV-fiets</b>: het aantal beschikbare OV-fietsen per station uit de openbare OV-fietsfeed van openOV (gegevens NS). Elke dinsdag tussen 07:00 en 10:00 meet de kaart om het half uur; het gemiddelde over al die metingen bepaalt de kleur. NS publiceert geen historische cijfers, dus het gemiddelde bouwt zich vanaf december 2026 op. Zolang er nog geen dinsdagmeting is, toont de kaart de laatste momentopname. Een station zonder OV-fietslocatie in de feed is grijs.</p>
 <p>Achtergrondkaart en gemeentegrenzen: PDOK (Kadaster). Gemaakt door <a href="https://gedragsbeweging.nl/">Gedragsbeweging</a>.</p>
 </div>
@@ -255,13 +255,18 @@ const tMark={};
 tLayers.aangedragen.addTo(map);tLayers.pvb.addTo(map);
 // bushaltes
 const busF=v=>v>=8?'f3':v>=2?'f2':'f1';
-const busNear=L.layerGroup(),busRest=L.layerGroup();
+const busNear=L.layerGroup(),busRest=L.layerGroup(),nearM=[];
 (B?B.haltes:[]).slice().reverse().forEach(h=>{
   const sz=h.vertrekPerUur>=8?20:h.vertrekPerUur>=2?17:14;
   const tn=TT.map(t=>({t,m:Math.round(1000*Math.min(...t.locs.map(([p,q])=>km(h.lat,h.lng,p,q))))})).filter(x=>x.m<=(B.bijTerreinM||800)).sort((a,b)=>a.m-b.m);
-  L.marker([h.lat,h.lng],{pane:'auto',icon:L.divIcon({className:'',html:`<div class="ic bus ${busF(h.vertrekPerUur)}" style="width:${sz}px;height:${sz}px">${SVG.bus('#0b6573')}</div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2],popupAnchor:[0,-sz/2]})})
+  const mk=L.marker([h.lat,h.lng],{pane:'auto',icon:L.divIcon({className:'',html:`<div class="ic bus ${busF(h.vertrekPerUur)}" style="width:${sz}px;height:${sz}px">${SVG.bus('#0b6573')}</div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2],popupAnchor:[0,-sz/2]})})
    .bindPopup(`<div class="pop"><span class="tag" style="background:#0b6573">Bushalte</span><h3>${esc(h.naam)}</h3><dl><dt>Dinsdag 07-10 u</dt><dd>${nl(h.vertrekPerUur,1)} vertrekken per uur</dd><dt>Lijnen</dt><dd style="white-space:normal">${esc(h.lijnen.join(', '))}</dd></dl>${tn.length?`<div class="sec"><b>Bedrijventerreinen binnen ${B.bijTerreinM} m</b>${tn.slice(0,6).map(x=>`${esc(x.t.naam)} (${nl(x.m)} m)`).join('<br>')}</div>`:''}</div>`,{maxWidth:300})
-   .bindTooltip(`${esc(h.naam)} · ${nl(h.vertrekPerUur,1)} vertr./uur`,{direction:'top'}).addTo(h.bijTerrein?busNear:busRest)});
+   .bindTooltip(`${esc(h.naam)} · ${nl(h.vertrekPerUur,1)} vertr./uur`,{direction:'top'});
+  if(tn.length)nearM.push({mk,types:new Set(tn.map(x=>x.t.lijst))});else mk.addTo(busRest)});
+// bushaltes bij terreinen volgen de zichtbare terreintypen
+function syncBus(){busNear.clearLayers();let n=0;
+  nearM.forEach(x=>{if([...x.types].some(k=>map.hasLayer(tLayers[k]))){x.mk.addTo(busNear);n++}});
+  const el=document.querySelector('#legend [data-k=busnear]');if(el)el.closest('label').querySelector('.n').textContent=n;}
 layers.busnear=busNear.addTo(map);layers.busrest=busRest;
 const lowZ=()=>document.getElementById('map').classList.toggle('lowz',map.getZoom()<12.5);map.on('zoomend',lowZ);lowZ();
 Object.assign(layers,tLayers);
@@ -273,13 +278,14 @@ const LG=[['aangedragen','Bedrijventerreinen: aangedragen','door stakeholders; g
 ['pvb','Bedrijventerreinen: PVB-data','nieuw, drie of meer PVB-criteria',cnt('pvb'),C.pvb,'factory',true,'50%'],
 ['longlist','Bedrijventerreinen: longlist','overige terreinen in de regio',cnt('longlist'),C.longlist,'factory',false,'50%'],
 ['st','Treinstations','bolletje = OV-fietsen op dinsdagochtend',S.filter(s=>s.inGMR).length,'#1b2a4a','train',true,'5px'],
-['busnear','Bushaltes bij bedrijventerreinen','binnen 800 m; kleur = vertrekken per uur',bh.filter(h=>h.bijTerrein).length,'#0b6573','bus',true,'4px'],
-['busrest','Overige bushaltes','in en rond de GMR',bh.filter(h=>!h.bijTerrein).length,'#3d9fac','bus',false,'4px'],
+['busnear','Bushaltes bij bedrijventerreinen','binnen 800 m van de getoonde terreinen',0,'#0b6573','bus',true,'4px'],
+['busrest','Overige bushaltes','niet bij een bedrijventerrein',busRest.getLayers().length,'#3d9fac','bus',false,'4px'],
 ['gw','Greenwheels','openbare deelauto, vaste standplaats',autos.filter(a=>a.t==='gw').length,C.gw,'car',true,'50%'],
 ['mw','MyWheels','openbare deelauto, standplaats of zone',autos.filter(a=>a.t==='mw').length,C.mw,'car',true,'50%']];
 const legend=document.getElementById('legend');
 legend.innerHTML=LG.map(([k,t,s,n,col,ic,on,r])=>`<label><input type="checkbox" data-k="${k}" ${on?'checked':''}><span class="swi" style="background:${col};border-radius:${r}">${SVG[ic](col)}</span><span>${t}<small>${s}</small></span><span class="n">${n}</span></label>`).join('');
-legend.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;e.target.checked?layers[k].addTo(map):map.removeLayer(layers[k])});
+legend.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;e.target.checked?layers[k].addTo(map):map.removeLayer(layers[k]);if(tLayers[k])syncBus()});
+syncBus();
 const lbl=heeftDinsdag?'Gemiddeld aantal OV-fietsen op dinsdagochtend':'OV-fietsen bij de laatste meting';
 document.getElementById('scale').innerHTML=`<span><b style="color:var(--ink)">${lbl}:</b></span><span><i style="background:var(--ok)"></i>10 of meer</span><span><i style="background:var(--mid)"></i>3 tot 10</span><span><i style="background:var(--bad)"></i>minder dan 3</span><span><i style="background:#b9c0c2"></i>geen actuele telling</span><span><i style="background:var(--none)"></i>geen OV-fiets</span>`+
 `<span style="flex-basis:100%;height:0"></span><span><b style="color:var(--ink)">Bus, vertrekken per uur op dinsdag 07-10 u:</b></span><span><i style="background:#0b6573"></i>8 of meer</span><span><i style="background:#3d9fac"></i>2 tot 8</span><span><i style="background:#9ec9cf"></i>minder dan 2</span>`;
@@ -307,7 +313,7 @@ thead.addEventListener('click',e=>{const k=e.target.closest('th')?.dataset.k;if(
 thead.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
 document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
 tbody.addEventListener('click',e=>{const a=e.target.closest('a[data-n]');if(!a)return;const t=TT.find(x=>x.naam===a.dataset.n);if(!t)return;
-  if(!map.hasLayer(tLayers[t.lijst])){tLayers[t.lijst].addTo(map);legend.querySelector(`[data-k=${t.lijst}]`).checked=true}
+  if(!map.hasLayer(tLayers[t.lijst])){tLayers[t.lijst].addTo(map);legend.querySelector(`[data-k=${t.lijst}]`).checked=true;syncBus()}
   document.getElementById('map').scrollIntoView({behavior:'smooth'});map.setView(t.locs[0],14);setTimeout(()=>tMark[t.naam][0].openPopup(),350)});
 render();
 
