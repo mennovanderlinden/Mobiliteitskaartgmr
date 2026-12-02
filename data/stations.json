@@ -1,0 +1,326 @@
+[
+{
+"code": "AH",
+"naam": "Arnhem Centraal",
+"type": "knooppuntIntercitystation",
+"lat": 51.985000610352,
+"lng": 5.8991665840149,
+"gemeente": "Arnhem",
+"inGMR": true
+},
+{
+"code": "AHPR",
+"naam": "Arnhem Presikhaaf",
+"type": "stoptreinstation",
+"lat": 51.988056182861,
+"lng": 5.9438886642456,
+"gemeente": "Arnhem",
+"inGMR": true
+},
+{
+"code": "AHP",
+"naam": "Arnhem Velperpoort",
+"type": "stoptreinstation",
+"lat": 51.985279083252,
+"lng": 5.9194445610046,
+"gemeente": "Arnhem",
+"inGMR": true
+},
+{
+"code": "AHZ",
+"naam": "Arnhem Zuid",
+"type": "stoptreinstation",
+"lat": 51.955001831055,
+"lng": 5.8519444465637,
+"gemeente": "Arnhem",
+"inGMR": true
+},
+{
+"code": "BMN",
+"naam": "Brummen",
+"type": "stoptreinstation",
+"lat": 52.091110229492,
+"lng": 6.1469445228577,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "CK",
+"naam": "Cuijk",
+"type": "stoptreinstation",
+"lat": 51.726682587905,
+"lng": 5.8742952346802,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "DID",
+"naam": "Didam",
+"type": "stoptreinstation",
+"lat": 51.933502,
+"lng": 6.1324106,
+"gemeente": "Montferland",
+"inGMR": true
+},
+{
+"code": "DR",
+"naam": "Dieren",
+"type": "intercitystation",
+"lat": 52.044998168945,
+"lng": 6.1030554771423,
+"gemeente": "Rheden",
+"inGMR": true
+},
+{
+"code": "DTC",
+"naam": "Doetinchem",
+"type": "knooppuntStoptreinstation",
+"lat": 51.9585962,
+"lng": 6.2962148,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "DTCH",
+"naam": "Doetinchem De Huet",
+"type": "stoptreinstation",
+"lat": 51.9591413,
+"lng": 6.2598521,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "DVN",
+"naam": "Duiven",
+"type": "stoptreinstation",
+"lat": 51.943332672119,
+"lng": 6.0147223472595,
+"gemeente": "Duiven",
+"inGMR": true
+},
+{
+"code": "EDC",
+"naam": "Ede Centrum",
+"type": "stoptreinstation",
+"lat": 52.043609619141,
+"lng": 5.668333530426,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "ED",
+"naam": "Ede-Wageningen",
+"type": "knooppuntIntercitystation",
+"lat": 52.027778625488,
+"lng": 5.6730556488037,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "EST",
+"naam": "Elst",
+"type": "knooppuntStoptreinstation",
+"lat": 51.916942596435,
+"lng": 5.8550000190735,
+"gemeente": "Overbetuwe",
+"inGMR": true
+},
+{
+"code": "GDR",
+"naam": "Gaanderen",
+"type": "stoptreinstation",
+"lat": 51.93074,
+"lng": 6.3486,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "HMN",
+"naam": "Hemmen-Dodewaard",
+"type": "stoptreinstation",
+"lat": 51.9222129,
+"lng": 5.6737254,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "KTR",
+"naam": "Kesteren",
+"type": "stoptreinstation",
+"lat": 51.9313869,
+"lng": 5.5833465,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "MMLH",
+"naam": "Mook-Molenhoek",
+"type": "stoptreinstation",
+"lat": 51.766262,
+"lng": 5.879133,
+"gemeente": "Mook en Middelaar",
+"inGMR": true
+},
+{
+"code": "NM",
+"naam": "Nijmegen",
+"type": "knooppuntIntercitystation",
+"lat": 51.843612670898,
+"lng": 5.8522224426269,
+"gemeente": "Nijmegen",
+"inGMR": true
+},
+{
+"code": "NMD",
+"naam": "Nijmegen Dukenburg",
+"type": "stoptreinstation",
+"lat": 51.824165344238,
+"lng": 5.7955555915833,
+"gemeente": "Nijmegen",
+"inGMR": true
+},
+{
+"code": "NMGO",
+"naam": "Nijmegen Goffert",
+"type": "stoptreinstation",
+"lat": 51.8273,
+"lng": 5.822722,
+"gemeente": "Nijmegen",
+"inGMR": true
+},
+{
+"code": "NMH",
+"naam": "Nijmegen Heyendaal",
+"type": "stoptreinstation",
+"lat": 51.826946258545,
+"lng": 5.8674998283386,
+"gemeente": "Nijmegen",
+"inGMR": true
+},
+{
+"code": "NML",
+"naam": "Nijmegen Lent",
+"type": "stoptreinstation",
+"lat": 51.863154,
+"lng": 5.859625,
+"gemeente": "Nijmegen",
+"inGMR": true
+},
+{
+"code": "OTB",
+"naam": "Oosterbeek",
+"type": "stoptreinstation",
+"lat": 51.994998931885,
+"lng": 5.8400001525879,
+"gemeente": "Renkum",
+"inGMR": true
+},
+{
+"code": "OP",
+"naam": "Opheusden",
+"type": "stoptreinstation",
+"lat": 51.9261615,
+"lng": 5.6371145,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "RVS",
+"naam": "Ravenstein",
+"type": "stoptreinstation",
+"lat": 51.794166564941,
+"lng": 5.6358332633972,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "RH",
+"naam": "Rheden",
+"type": "stoptreinstation",
+"lat": 52.0101,
+"lng": 6.0314,
+"gemeente": "Rheden",
+"inGMR": true
+},
+{
+"code": "RHN",
+"naam": "Rhenen",
+"type": "knooppuntStoptreinstation",
+"lat": 51.958610534668,
+"lng": 5.5783333778381,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "TBG",
+"naam": "Terborg",
+"type": "stoptreinstation",
+"lat": 51.9224549,
+"lng": 6.3642466,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "VP",
+"naam": "Velp",
+"type": "stoptreinstation",
+"lat": 51.994720458984,
+"lng": 5.9802780151367,
+"gemeente": "Rheden",
+"inGMR": true
+},
+{
+"code": "WL",
+"naam": "Wehl",
+"type": "stoptreinstation",
+"lat": 51.9578065,
+"lng": 6.213844,
+"gemeente": null,
+"inGMR": false
+},
+{
+"code": "WTV",
+"naam": "Westervoort",
+"type": "stoptreinstation",
+"lat": 51.96286,
+"lng": 5.9695,
+"gemeente": "Westervoort",
+"inGMR": true
+},
+{
+"code": "WC",
+"naam": "Wijchen",
+"type": "stoptreinstation",
+"lat": 51.811668395996,
+"lng": 5.730833530426,
+"gemeente": "Wijchen",
+"inGMR": true
+},
+{
+"code": "WF",
+"naam": "Wolfheze",
+"type": "stoptreinstation",
+"lat": 52.005554199219,
+"lng": 5.7936110496521,
+"gemeente": "Renkum",
+"inGMR": true
+},
+{
+"code": "ZA",
+"naam": "Zetten-Andelst",
+"type": "stoptreinstation",
+"lat": 51.920056,
+"lng": 5.7228408,
+"gemeente": "Overbetuwe",
+"inGMR": true
+},
+{
+"code": "ZV",
+"naam": "Zevenaar",
+"type": "knooppuntStoptreinstation",
+"lat": 51.923053741455,
+"lng": 6.0719442367554,
+"gemeente": "Zevenaar",
+"inGMR": true
+}
+]

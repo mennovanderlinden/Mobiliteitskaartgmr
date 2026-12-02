@@ -1,0 +1,12 @@
+# Mobiliteitskaart GMR
+
+Kaart met de bedrijventerreinen, treinstations, OV-fietsbeschikbaarheid en openbare deelauto's in de Groene Metropoolregio Arnhem-Nijmegen.
+
+- `index.html`: de kaart (Leaflet + PDOK-achtergrondkaart).
+- `data/terreinen.json`: bedrijventerreinen uit het werkbestand bedrijventerreinen GMR (stand 26 november 2026), met ligging (IBIS 2024) en PVB-gegevens. Handmatig bijwerken als het werkbestand verandert.
+- `data/stations.json`: treinstations in en tot 6 km rond de GMR (Rijden de Treinen, stationslijst).
+- `data/ovfiets.json`: OV-fietsmetingen. Wordt bijgewerkt door de GitHub Action `OV-fiets meten`: elke dinsdag tussen 07:00 en 10:00 om het half uur (telt mee voor het dinsdaggemiddelde) en dagelijks een momentopname.
+- `data/gemeenten.json`: gemeentegrenzen (PDOK).
+- Openbare deelauto's (Greenwheels en MyWheels) komen live uit de repository `Deelautogmr`.
+
+Handmatig meten: tab Actions → OV-fiets meten → Run workflow.

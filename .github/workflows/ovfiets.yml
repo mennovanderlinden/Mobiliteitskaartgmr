@@ -1,0 +1,36 @@
+name: OV-fiets meten
+
+on:
+  schedule:
+    # elke dinsdag om het half uur tussen 05:00 en 09:30 UTC;
+    # het script telt alleen metingen tussen 07:00 en 10:00 Nederlandse tijd mee
+    - cron: "0,30 5-9 * * 2"
+    # dagelijkse momentopname, zodat de kaart altijd een actuele stand heeft
+    - cron: "41 7 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ovfiets
+  cancel-in-progress: false
+
+jobs:
+  meten:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Meting doen
+        run: python3 scrape/ovfiets.py
+      - name: Opslaan
+        run: |
+          git config user.name "mobiliteitskaart-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/ovfiets.json
+          git diff --cached --quiet || git commit -m "OV-fietsmeting $(TZ=Europe/Amsterdam date '+%Y-%m-%d %H:%M')"
+          git pull --rebase
+          git push
