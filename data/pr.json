@@ -1,0 +1,174 @@
+{
+ "bron": "RDW, Nationaal Parkeerregister (open data), P+R-locaties in en tot 3 km rond de GMR",
+ "stand": "2026-12-03",
+ "locaties": [
+  {
+   "naam": "Transferium Gelredome (Arnhem)",
+   "lat": 51.964614,
+   "lng": 5.892177,
+   "plekken": 645,
+   "beheerder": "Arnhem"
+  },
+  {
+   "naam": "Elst, Nieuwe Aamsestraat Elst (Overbetuwe)",
+   "lat": 51.91694,
+   "lng": 5.855655,
+   "plekken": 574,
+   "beheerder": "Overbetuwe"
+  },
+  {
+   "naam": "Nijmegen-Noord (Nijmegen)",
+   "lat": 51.881898,
+   "lng": 5.861051,
+   "plekken": 350,
+   "beheerder": "Nijmegen"
+  },
+  {
+   "naam": "Station Doetinchem (Doetinchem)",
+   "lat": 51.958962,
+   "lng": 6.292448,
+   "plekken": 270,
+   "beheerder": "Doetinchem"
+  },
+  {
+   "naam": "1e Oude Heselaan (Nijmegen)",
+   "lat": 51.84469,
+   "lng": 5.85132,
+   "plekken": 264,
+   "beheerder": "Nederlandse Spoorwegen"
+  },
+  {
+   "naam": "Station Dieren, Burgemeester de Bruinstraat, Dieren (Rheden)",
+   "lat": 52.04405,
+   "lng": 6.10106,
+   "plekken": 170,
+   "beheerder": "Nederlandse Spoorwegen"
+  },
+  {
+   "naam": "Station Arnhem-Zuid (Arnhem)",
+   "lat": 51.955405,
+   "lng": 5.852332,
+   "plekken": 164,
+   "beheerder": "Arnhem"
+  },
+  {
+   "naam": "Station Zevenaar (Zevenaar)",
+   "lat": 51.92355,
+   "lng": 6.069546,
+   "plekken": 147,
+   "beheerder": "Nederlandse Spoorwegen"
+  },
+  {
+   "naam": "Bovensteweg (Mook)",
+   "lat": 51.765551,
+   "lng": 5.878731,
+   "plekken": 141,
+   "beheerder": "Nederlandse Spoorwegen"
+  },
+  {
+   "naam": "Nijmegen-West (Nijmegen)",
+   "lat": 51.836545,
+   "lng": 5.800985,
+   "plekken": 131,
+   "beheerder": "Nijmegen"
+  },
+  {
+   "naam": "Station Westervoort (Westervoort)",
+   "lat": 51.962044,
+   "lng": 5.969963,
+   "plekken": 124,
+   "beheerder": "Westervoort"
+  },
+  {
+   "naam": "Station Duiven (Duiven)",
+   "lat": 51.943329,
+   "lng": 6.015541,
+   "plekken": 100,
+   "beheerder": "Duiven"
+  },
+  {
+   "naam": "Station Didam Didam",
+   "lat": 51.933755,
+   "lng": 6.133131,
+   "plekken": 100,
+   "beheerder": "Montferland"
+  },
+  {
+   "naam": "Station Ravenstein (Ravenstein)",
+   "lat": 51.794554,
+   "lng": 5.637566,
+   "plekken": 88,
+   "beheerder": "Oss"
+  },
+  {
+   "naam": "Station Wehl (Wehl)",
+   "lat": 51.957401,
+   "lng": 6.213196,
+   "plekken": 42,
+   "beheerder": "Doetinchem"
+  },
+  {
+   "naam": "Meerkoetstraat Wijchen (Wijchen)",
+   "lat": 51.810958,
+   "lng": 5.72888,
+   "plekken": 40,
+   "beheerder": "Nederlandse Spoorwegen"
+  },
+  {
+   "naam": "Station Wolfheze, Parallelweg, Wolfheze (Renkum)",
+   "lat": 52.005916,
+   "lng": 5.790957,
+   "plekken": 32,
+   "beheerder": "Nederlandse Spoorwegen"
+  },
+  {
+   "naam": "Station Nijmegen Lent (Lent)",
+   "lat": 51.861969,
+   "lng": 5.861608,
+   "plekken": 30,
+   "beheerder": "Nijmegen"
+  },
+  {
+   "naam": "Station Doetinchem De Huet (Doetinchem)",
+   "lat": 51.959404,
+   "lng": 6.259188,
+   "plekken": 25,
+   "beheerder": "Doetinchem"
+  },
+  {
+   "naam": "Parallelweg Noord, Zetten (Overbetuwe)",
+   "lat": 51.919831,
+   "lng": 5.722752,
+   "plekken": 23,
+   "beheerder": "Nederlandse Spoorwegen"
+  },
+  {
+   "naam": "Parallelweg, Dodewaard (Neder-Betuwe)",
+   "lat": 51.922199,
+   "lng": 5.673142,
+   "plekken": 16,
+   "beheerder": "Nederlandse Spoorwegen"
+  },
+  {
+   "naam": "Station Presikhaaf (Arnhem)",
+   "lat": 51.987588,
+   "lng": 5.94219,
+   "plekken": 10,
+   "beheerder": "Arnhem"
+  },
+  {
+   "naam": "Station Oosterbeek, Nico Bovenweg, Oosterbeek (Renkum)",
+   "lat": 51.993498,
+   "lng": 5.840673,
+   "plekken": 5,
+   "beheerder": "Nederlandse Spoorwegen"
+  },
+  {
+   "naam": "Station Rheden, Doctor Langemeijerweg, Rheden (Rheden)",
+   "lat": 52.010033,
+   "lng": 6.031074,
+   "plekken": 3,
+   "beheerder": "Nederlandse Spoorwegen"
+  }
+ ]
+}
