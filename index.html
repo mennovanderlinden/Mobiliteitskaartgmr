@@ -129,7 +129,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 <p><b>Openbare deelauto’s</b>: Greenwheels en MyWheels, dus auto’s die iedereen met een account kan huren. Particuliere auto’s (SnappCar) en besloten bewonersinitiatieven staan er niet op. De gegevens komen live uit de <a href="https://gedragsbeweging.nl/deelautogmr">deelautokaart GMR</a> en worden op de eerste van elke maand bijgewerkt. Het aantal deelauto’s binnen 500 meter van een terrein komt uit het werkbestand (gemeten vanaf de terreingrens, stand 20 november 2026); bij stations rekent de kaart het live uit.</p>
 <p><b>P+R</b>: P+R-locaties uit het Nationaal Parkeerregister van de RDW (open data), in de GMR en tot drie kilometer daarbuiten, met het aantal parkeerplaatsen en de beheerder. Per terrein staat in de tabel de afstand van de terreingrens tot de dichtstbijzijnde P+R. Een P+R telt hier als overstappunt: met de auto naar de P+R en het laatste stuk met de deelfiets.</p>
 <p><b>Stations</b>: alle treinstations in de achttien GMR-gemeenten, plus stations tot zes kilometer buiten de regio (lichter weergegeven). Bron: Rijden de Treinen, stationslijst.</p>
-<p><b>Bus</b>: alle bushaltes met een vertrek op dinsdagochtend, uit de landelijke dienstregeling (GTFS van OVapi). Per halte telt de kaart de vertrekken tussen 07:00 en 10:00 op een dinsdag, beide richtingen samen, gedeeld door drie. Haltes binnen 800 meter van een bedrijventerrein verschijnen en verdwijnen met de terreinen: zet je bijvoorbeeld de longlist aan, dan komen de haltes rond die terreinen erbij. De overige haltes kun je apart aanzetten. In de tabel staat per terrein de drukste halte binnen 800 meter. De dienstregeling wordt elke maand opnieuw ingelezen.</p>
+<p><b>Bus en HOV</b>: alle bushaltes met een vertrek op dinsdagochtend, uit de landelijke dienstregeling (GTFS van OVapi). Per halte telt de kaart de vertrekken tussen 07:00 en 10:00 op een dinsdag, beide richtingen samen, gedeeld door drie. Een halte met minstens 8 vertrekken per uur (gemiddeld elk kwartier per richting) telt als HOV-halte; die staan standaard aan. Haltes met minder vertrekken staan onder Overige bushaltes. De dienstregeling wordt elke maand opnieuw ingelezen.</p>
+<p><b>Fietsafstand</b>: per terrein de fietsroute over de weg naar het dichtstbijzijnde treinstation en de dichtstbijzijnde HOV-halte, berekend met de fietsrouteplanner van OpenStreetMap (routing.openstreetmap.de), vanaf het midden van het terrein. De reistijd gaat uit van gewoon fietstempo; met een e-bike is het sneller. De PVB-criteria in de pop-up gebruiken nog de fietsafstand uit de PVB-datatool.</p>
 <p><b>OV-fiets</b>: het aantal beschikbare OV-fietsen per station uit de openbare OV-fietsfeed van openOV (gegevens NS). Elke dinsdag tussen 07:00 en 10:00 meet de kaart om het half uur; het gemiddelde over al die metingen bepaalt de kleur. NS publiceert geen historische cijfers, dus het gemiddelde bouwt zich vanaf december 2026 op. Zolang er nog geen dinsdagmeting is, toont de kaart de laatste momentopname. Een station zonder OV-fietslocatie in de feed is grijs.</p>
 <p>Achtergrondkaart en gemeentegrenzen: PDOK (Kadaster). Gemaakt door <a href="https://gedragsbeweging.nl/">Gedragsbeweging</a>.</p>
 </div>
@@ -231,10 +232,8 @@ const TT=T.terreinen;
 TT.forEach(t=>{
   const [la,lo]=t.locs[0];
   t.nGW=t.gw500??0;t.nMW=t.mw500??0;
-  t.bus=(B?B.haltes:[]).map(h=>({h,m:Math.round(1000*Math.min(...t.locs.map(([p,q])=>km(h.lat,h.lng,p,q))))})).filter(x=>x.m<=(B.bijTerreinM||800)).sort((a,b)=>a.m-b.m);
-  t.busBest=t.bus.length?t.bus.reduce((a,b)=>b.h.vertrekPerUur>a.h.vertrekPerUur?b:a):null;
   // station: naam uit het werkbestand, anders het dichtstbijzijnde
-  let st=t.station&&stByName[t.station.toLowerCase()];
+  let st=(t.fStation&&stByCode[t.fStation.code])||(t.station&&stByName[t.station.toLowerCase()]);
   if(!st){let d=1e9;S.forEach(s=>{const x=km(s.lat,s.lng,la,lo);if(x<d){d=x;st=s}})}
   t.st=st;t.ov=st?ovPer[st.code]:null;
   t.stKm=st?km(st.lat,st.lng,la,lo):null;
@@ -245,8 +244,7 @@ function popT(t){
   const c=t.crit.map((x,i)=>`<span title="${crit[i]}: ${x===1?'voldoet':x===0?'voldoet niet':'onbekend'}">${x===1?'●':x===0?'○':'·'}</span>`).join('');
   return `<div class="pop"><span class="tag" style="background:${C[t.lijst]}">${LIJST[t.lijst]}</span><h3>${esc(t.naam)}</h3><p class="k">${esc(t.gemeente)}${t.kern&&t.kern!==t.gemeente?', '+esc(t.kern):''}${t.type?' · '+esc(t.type):''}</p>
   <dl><dt>Arbeidsplaatsen</dt><dd>${t.banen?'ca. '+nl(t.banen):'–'}</dd>${t.ha?`<dt>Omvang</dt><dd>${nl(t.ha,1)} ha bruto</dd>`:''}${t.ncrit!=null?`<dt>PVB-criteria</dt><dd><span class="crit">${c}</span> ${t.ncrit} van 5</dd>`:''}${t.werkgevers?`<dt>Werkgevers</dt><dd style="white-space:normal">${esc(t.werkgevers)}</dd>`:''}</dl>
-  <div class="sec"><b>Trein en OV-fiets</b><dl><dt>Station</dt><dd>${esc(t.st?t.st.naam:t.station||'–')}${t.fietskm!=null?`, ${nl(t.fietskm,1)} km fietsen`:''}</dd><dt>OV-fiets</dt><dd>${ovTekst(t.ov)}</dd>${t.ovscore!=null?`<dt>OV-score bus</dt><dd>${nl(t.ovscore)} (0-100)</dd>`:''}${t.fietsscore?`<dt>Fietsscore</dt><dd>${esc(t.fietsscore)}</dd>`:''}</dl></div>
-  <div class="sec"><b>Bus binnen ${B?B.bijTerreinM:800} m</b>${t.bus.length?`<dl><dt>Haltes</dt><dd>${t.bus.length}</dd><dt>Dichtstbij</dt><dd style="white-space:normal">${esc(t.bus[0].h.naam)}, ${nl(t.bus[0].m)} m, ${nl(t.bus[0].h.vertrekPerUur,1)} vertr./uur</dd><dt>Drukste halte</dt><dd style="white-space:normal">${esc(t.busBest.h.naam)}, ${nl(t.busBest.m)} m, ${nl(t.busBest.h.vertrekPerUur,1)} vertr./uur, lijn ${esc(t.busBest.h.lijnen.slice(0,8).join(', '))}</dd></dl><p class="k" style="margin:4px 0 0;font-size:12px">Vertrekken per uur op dinsdag 07-10 u, beide richtingen samen.</p>`:'<p class="k" style="margin:2px 0">Geen bushalte binnen loopafstand.</p>'}</div>
+  <div class="sec"><b>Fietsen naar trein en HOV</b><dl><dt>Station</dt><dd style="white-space:normal">${t.fStation?`${esc(t.fStation.naam)}, ${nl(t.fStation.m/1000,1)} km (ca. ${t.fStation.min} min)`:'–'}</dd><dt>OV-fiets</dt><dd>${ovTekst(t.ov)}</dd><dt>HOV-halte</dt><dd style="white-space:normal">${t.fHov?`${esc(t.fHov.naam)}, ${nl(t.fHov.m/1000,1)} km (ca. ${t.fHov.min} min); ${nl(t.fHov.vpu)} vertr./uur, lijn ${esc(t.fHov.lijnen.slice(0,6).join(', '))}`:'–'}</dd>${t.ovscore!=null?`<dt>OV-score bus</dt><dd>${nl(t.ovscore)} (PVB, 0-100)</dd>`:''}${t.fietsscore?`<dt>Fietsscore</dt><dd>${esc(t.fietsscore)} (PVB)</dd>`:''}</dl><p class="k" style="margin:4px 0 0;font-size:12px">Fietsroute over de weg (OpenStreetMap) vanaf het midden van het terrein. HOV-halte: minstens 8 busvertrekken per uur op dinsdag 07-10 u, beide richtingen samen.</p></div>
   <div class="sec"><b>P+R</b>${t.pr?`<dl><dt>Dichtstbij</dt><dd style="white-space:normal">${esc(t.pr)}, ${nl(t.prM)} m</dd></dl><p class="k" style="margin:4px 0 0;font-size:12px">Gemeten vanaf de terreingrens. Auto naar de P+R, laatste stuk op de deelfiets.</p>`:'–'}</div>
   <div class="sec"><b>Openbare deelauto’s</b><dl><dt>Binnen 500 m</dt><dd>${t.nGW} Greenwheels, ${t.nMW} MyWheels</dd><dt>Dichtstbij</dt><dd style="white-space:normal">${t.dichtst?`${nl(t.dichtstM)} m, ${esc(t.dichtst)}`:'–'}</dd></dl><p class="k" style="margin:4px 0 0;font-size:12px">Gemeten vanaf de terreingrens, stand ${esc(fD(T.deelautoStand))}.</p></div></div>`}
 const tLayers={aangedragen:L.layerGroup(),pvb:L.layerGroup(),longlist:L.layerGroup()};
@@ -268,18 +266,14 @@ PRL.forEach(p=>{
 layers.pr=prL.addTo(map);
 // bushaltes
 const busF=v=>v>=8?'f3':v>=2?'f2':'f1';
-const busNear=L.layerGroup(),busRest=L.layerGroup(),nearM=[];
+const HOVMIN=8;
+const busNear=L.layerGroup(),busRest=L.layerGroup();
 (B?B.haltes:[]).slice().reverse().forEach(h=>{
-  const sz=h.vertrekPerUur>=8?20:h.vertrekPerUur>=2?17:14;
-  const tn=TT.map(t=>({t,m:Math.round(1000*Math.min(...t.locs.map(([p,q])=>km(h.lat,h.lng,p,q))))})).filter(x=>x.m<=(B.bijTerreinM||800)).sort((a,b)=>a.m-b.m);
+  const hov=h.vertrekPerUur>=HOVMIN;const sz=hov?20:h.vertrekPerUur>=2?16:13;
   const mk=L.marker([h.lat,h.lng],{pane:'auto',icon:L.divIcon({className:'',html:`<div class="ic bus ${busF(h.vertrekPerUur)}" style="width:${sz}px;height:${sz}px">${SVG.bus('#0b6573')}</div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2],popupAnchor:[0,-sz/2]})})
-   .bindPopup(`<div class="pop"><span class="tag" style="background:#0b6573">Bushalte</span><h3>${esc(h.naam)}</h3><dl><dt>Dinsdag 07-10 u</dt><dd>${nl(h.vertrekPerUur,1)} vertrekken per uur</dd><dt>Lijnen</dt><dd style="white-space:normal">${esc(h.lijnen.join(', '))}</dd></dl>${tn.length?`<div class="sec"><b>Bedrijventerreinen binnen ${B.bijTerreinM} m</b>${tn.slice(0,6).map(x=>`${esc(x.t.naam)} (${nl(x.m)} m)`).join('<br>')}</div>`:''}</div>`,{maxWidth:300})
-   .bindTooltip(`${esc(h.naam)} · ${nl(h.vertrekPerUur,1)} vertr./uur`,{direction:'top'});
-  if(tn.length)nearM.push({mk,types:new Set(tn.map(x=>x.t.lijst))});else mk.addTo(busRest)});
-// bushaltes bij terreinen volgen de zichtbare terreintypen
-function syncBus(){busNear.clearLayers();let n=0;
-  nearM.forEach(x=>{if([...x.types].some(k=>map.hasLayer(tLayers[k]))){x.mk.addTo(busNear);n++}});
-  const el=document.querySelector('#legend [data-k=busnear]');if(el)el.closest('label').querySelector('.n').textContent=n;}
+   .bindPopup(`<div class="pop"><span class="tag" style="background:#0b6573">${hov?'HOV-halte':'Bushalte'}</span><h3>${esc(h.naam)}</h3><dl><dt>Dinsdag 07-10 u</dt><dd>${nl(h.vertrekPerUur,1)} vertrekken per uur</dd><dt>Lijnen</dt><dd style="white-space:normal">${esc(h.lijnen.join(', '))}</dd></dl></div>`,{maxWidth:300})
+   .bindTooltip(`${esc(h.naam)} · ${nl(h.vertrekPerUur,1)} vertr./uur`,{direction:'top'}).addTo(hov?busNear:busRest)});
+function syncBus(){}
 layers.busnear=busNear.addTo(map);layers.busrest=busRest;
 const lowZ=()=>document.getElementById('map').classList.toggle('lowz',map.getZoom()<12.5);map.on('zoomend',lowZ);lowZ();
 Object.assign(layers,tLayers);
@@ -291,8 +285,8 @@ const LG=[['aangedragen','Bedrijventerreinen: aangedragen','door stakeholders; g
 ['pvb','Bedrijventerreinen: PVB-data','nieuw, drie of meer PVB-criteria',cnt('pvb'),C.pvb,'factory',true,'50%'],
 ['longlist','Bedrijventerreinen: longlist','overige terreinen in de regio',cnt('longlist'),C.longlist,'factory',false,'50%'],
 ['st','Treinstations','bolletje = OV-fietsen op dinsdagochtend',S.filter(s=>s.inGMR).length,'#1b2a4a','train',true,'5px'],
-['busnear','Bushaltes bij bedrijventerreinen','binnen 800 m van de getoonde terreinen',0,'#0b6573','bus',true,'4px'],
-['busrest','Overige bushaltes','niet bij een bedrijventerrein',busRest.getLayers().length,'#3d9fac','bus',false,'4px'],
+['busnear','HOV-haltes','minstens 8 busvertrekken per uur in de ochtendspits',busNear.getLayers().length,'#0b6573','bus',true,'4px'],
+['busrest','Overige bushaltes','minder dan 8 vertrekken per uur',busRest.getLayers().length,'#3d9fac','bus',false,'4px'],
 ['pr','P+R-terreinen','auto parkeren, laatste stuk met OV of deelfiets',PRL.length,'#1f5fa8','park',true,'4px'],
 ['gw','Greenwheels','openbare deelauto, vaste standplaats',autos.filter(a=>a.t==='gw').length,C.gw,'car',true,'50%'],
 ['mw','MyWheels','openbare deelauto, standplaats of zone',autos.filter(a=>a.t==='mw').length,C.mw,'car',true,'50%']];
@@ -314,16 +308,16 @@ else{const dagen=Math.max(0,...Object.values(ovPer).map(s=>s.dagen||0));
 if(T.zonderLigging&&T.zonderLigging.length)document.getElementById('zonder').textContent=`Zonder bekende ligging en dus niet op de kaart: ${T.zonderLigging.join(', ')}.`;
 
 // tabel
-const cols=[['naam','Terrein'],['gemeente','Gemeente'],['lijst','Lijst'],['banen','Banen','num'],['ncrit','PVB','num'],['station','Station'],['fietskm','Fiets km','num'],['ov','OV-fiets','num'],['bus','Bus /uur','num'],['auto','Deelauto’s 500 m','num'],['dichtstM','Dichtstbij (m)','num'],['prM','P+R (m)','num']];
-const val={naam:t=>t.naam,gemeente:t=>t.gemeente,lijst:t=>({aangedragen:1,pvb:2,longlist:3})[t.lijst],banen:t=>t.banen,ncrit:t=>t.ncrit,station:t=>t.st?t.st.naam:'',fietskm:t=>t.fietskm,ov:t=>t.ov?ovWaarde(t.ov):-1,bus:t=>t.busBest?t.busBest.h.vertrekPerUur:0,auto:t=>t.nGW+t.nMW,dichtstM:t=>t.dichtstM,prM:t=>t.prM??1e9};
+const cols=[['naam','Terrein'],['gemeente','Gemeente'],['lijst','Lijst'],['banen','Banen','num'],['ncrit','PVB','num'],['station','Station'],['fietskm','Fiets station (km)','num'],['ov','OV-fiets','num'],['hov','Fiets HOV (km)','num'],['auto','Deelauto’s 500 m','num'],['dichtstM','Dichtstbij (m)','num'],['prM','P+R (m)','num']];
+const val={naam:t=>t.naam,gemeente:t=>t.gemeente,lijst:t=>({aangedragen:1,pvb:2,longlist:3})[t.lijst],banen:t=>t.banen,ncrit:t=>t.ncrit,station:t=>t.st?t.st.naam:'',fietskm:t=>t.fStation?t.fStation.m:null,hov:t=>t.fHov?t.fHov.m:null,ov:t=>t.ov?ovWaarde(t.ov):-1,auto:t=>t.nGW+t.nMW,dichtstM:t=>t.dichtstM,prM:t=>t.prM??1e9};
 let sortK='banen',dir=-1,filt='kans';
 const thead=document.querySelector('#tbl thead'),tbody=document.querySelector('#tbl tbody');
 function render(){
   thead.innerHTML='<tr>'+cols.map(([k,l,c])=>`<th class="${c||''}" data-k="${k}" ${k===sortK?`aria-sort="${dir>0?'ascending':'descending'}"`:''} tabindex="0">${l}</th>`).join('')+'</tr>';
   const rows=TT.filter(t=>filt==='alle'||t.lijst!=='longlist').sort((a,b)=>{const x=val[sortK](a),y=val[sortK](b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (x>y?1:x<y?-1:0)*dir});
-  tbody.innerHTML=rows.map(t=>`<tr><td><span class="dot" style="background:${C[t.lijst]}"></span><a data-n="${esc(t.naam)}">${esc(t.naam)}</a></td><td>${esc(t.gemeente)}</td><td>${{aangedragen:'aangedragen',pvb:'PVB-data',longlist:'longlist'}[t.lijst]}</td><td class="num">${nl(t.banen)}</td><td class="num">${t.ncrit??'–'}</td><td>${esc(t.st?t.st.naam:'–')}</td><td class="num">${nl(t.fietskm,1)}</td><td class="num"><span class="dot" style="background:${ovKleur(t.ov)}"></span>${t.ov&&ovWaarde(t.ov)!=null?nl(ovWaarde(t.ov),heeftDinsdag?1:0):(t.ov?'?':'geen')}</td><td class="num" title="${t.busBest?esc(t.busBest.h.naam)+', '+t.busBest.m+' m':'geen halte binnen 800 m'}">${t.busBest?nl(t.busBest.h.vertrekPerUur,1):'geen'}</td><td class="num">${t.nGW+t.nMW}</td><td class="num">${nl(t.dichtstM)}</td><td class="num" title="${esc(t.pr||'')}">${nl(t.prM)}</td></tr>`).join('');
+  tbody.innerHTML=rows.map(t=>`<tr><td><span class="dot" style="background:${C[t.lijst]}"></span><a data-n="${esc(t.naam)}">${esc(t.naam)}</a></td><td>${esc(t.gemeente)}</td><td>${{aangedragen:'aangedragen',pvb:'PVB-data',longlist:'longlist'}[t.lijst]}</td><td class="num">${nl(t.banen)}</td><td class="num">${t.ncrit??'–'}</td><td>${esc(t.st?t.st.naam:'–')}</td><td class="num">${t.fStation?nl(t.fStation.m/1000,1):'–'}</td><td class="num"><span class="dot" style="background:${ovKleur(t.ov)}"></span>${t.ov&&ovWaarde(t.ov)!=null?nl(ovWaarde(t.ov),heeftDinsdag?1:0):(t.ov?'?':'geen')}</td><td class="num" title="${t.fHov?esc(t.fHov.naam)+', '+nl(t.fHov.vpu)+' vertr./uur':''}">${t.fHov?nl(t.fHov.m/1000,1):'–'}</td><td class="num">${t.nGW+t.nMW}</td><td class="num">${nl(t.dichtstM)}</td><td class="num" title="${esc(t.pr||'')}">${nl(t.prM)}</td></tr>`).join('');
 }
-thead.addEventListener('click',e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;if(k===sortK)dir=-dir;else{sortK=k;dir=['naam','gemeente','station','lijst','dichtstM','fietskm','prM'].includes(k)?1:-1}render()});
+thead.addEventListener('click',e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;if(k===sortK)dir=-dir;else{sortK=k;dir=['naam','gemeente','station','lijst','dichtstM','fietskm','prM','hov'].includes(k)?1:-1}render()});
 thead.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
 document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
 tbody.addEventListener('click',e=>{const a=e.target.closest('a[data-n]');if(!a)return;const t=TT.find(x=>x.naam===a.dataset.n);if(!t)return;
