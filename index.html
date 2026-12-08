@@ -270,27 +270,29 @@ function ontwar(){if(!labs.length)return;const pan=document.getElementById('tpan
     if(!ok)el.style.display='none';});}
 map.on('zoomend',()=>{if(labs.length)setTimeout(ontwar,50)});
 const PAD=()=>{const e=document.getElementById('tpanel');const o=e&&e.classList.contains('open');const smal=map.getSize().x<=600;return {paddingTopLeft:[o&&!smal?e.offsetWidth+30:30,o&&smal?e.offsetHeight+30:30],paddingBottomRight:[30,30]}};
-function toonRoutes(t){routeL.clearLayers();labs=[];const rs=RT[t.naam]||[];if(!rs.length){map.fitBounds(L.latLngBounds(t.locs),{...PAD(),maxZoom:14});return;}routeL.addTo(map);const bb=L.latLngBounds(t.locs);
-  const eind=rs.map(r=>{const p=decPoly(r.geom);return p[p.length-1]});
-  const naast=(i,type)=>rs.findIndex((q,j)=>j!==i&&q.type===type&&km(eind[i][0],eind[i][1],eind[j][0],eind[j][1])<0.4);
-  rs.slice().reverse().forEach((r,ri)=>{const i=rs.length-1-ri;const pts=decPoly(r.geom);if(pts.length<2)return;bb.extend(pts);
+// stations en P+R op dezelfde plek samenvoegen tot één bestemming
+const SAMEN={};
+function samen(t){if(SAMEN[t.naam])return SAMEN[t.naam];const rs=(RT[t.naam]||[]).map(r=>{const p=decPoly(r.geom);return {...r,pts:p,eind:p[p.length-1]}});
+  const st=rs.filter(r=>r.type==='station'),pr=rs.filter(r=>r.type==='pr'),weg=new Set();
+  st.forEach(s=>{const k=pr.find(q=>!weg.has(q)&&km(s.eind[0],s.eind[1],q.eind[0],q.eind[1])<0.4);if(k){s.metPR=k.plekken||true;weg.add(k)}});
+  return SAMEN[t.naam]=rs.filter(r=>!weg.has(r)).sort((a,b)=>a.m-b.m);}
+function toonRoutes(t){routeL.clearLayers();labs=[];const rs=samen(t);if(!rs.length){map.fitBounds(L.latLngBounds(t.locs),{...PAD(),maxZoom:14});return;}routeL.addTo(map);const bb=L.latLngBounds(t.locs);
+  rs.slice().reverse().forEach(r=>{const pts=r.pts;if(pts.length<2)return;bb.extend(pts);
     L.polyline(pts,{pane:'terr',color:'#fff',weight:8,opacity:.9,interactive:false}).addTo(routeL);
     const lijn=L.polyline(pts,{pane:'terr',color:RCOL[r.type],weight:4.5,opacity:.95,dashArray:r.type==='pr'?'8 6':null}).addTo(routeL);
-    const lab=`${r.type==='pr'?'P+R ':''}${esc(r.naam)} · ${nl(r.m/1000,1)} km · fiets ${minF(r.m)} min · e-bike ${minE(r.m)} min`;
+    const lab=`${r.type==='pr'?'P+R ':''}${esc(r.naam)}${r.metPR?' (met P+R)':''} · ${nl(r.m/1000,1)} km · fiets ${minF(r.m)} min · e-bike ${minE(r.m)} min`;
     lijn.bindTooltip(lab,{sticky:true});
-    if(r.type==='pr'&&naast(i,'station')>=0)return;
-    const metPR=r.type==='station'&&naast(i,'pr')>=0;
-    labs.push({m:r.m,tt:L.tooltip({permanent:true,direction:'right',offset:[8,0],className:'rlab'}).setLatLng(pts[pts.length-1]).setContent(lab+(metPR?' · met P+R':'')).addTo(routeL)});});
+    labs.push({m:r.m,tt:L.tooltip({permanent:true,direction:'right',offset:[8,0],className:'rlab'}).setLatLng(pts[pts.length-1]).setContent(lab).addTo(routeL)});});
   map.once('moveend',ontwar);map.fitBounds(bb,{...PAD(),maxZoom:14,animate:true});setTimeout(ontwar,700);}
 function popT(t){
   const c=t.crit.map((x,i)=>`<span title="${crit[i]}: ${x===1?'voldoet':x===0?'voldoet niet':'onbekend'}">${x===1?'●':x===0?'○':'·'}</span>`).join('');
-  const rs=RT[t.naam]||[];const h=t.fHov,fs=t.fStation;
+  const rs=samen(t);const h=t.fHov,fs=t.fStation;
   const fe=m=>`${nl(m/1000,1)} km · fiets ${minF(m)} min · e-bike ${minE(m)} min`;
   const rij=(dt,dd)=>dd?`<dt>${dt}</dt><dd style="white-space:normal">${dd}</dd>`:'';
   return `<div class="pop"><span class="tag" style="background:${C[t.lijst]}">${LIJST[t.lijst]}</span><h3>${esc(t.naam)}</h3><p class="k">${esc(t.gemeente)}${t.kern&&t.kern!==t.gemeente?', '+esc(t.kern):''}${t.type?' · '+esc(t.type):''}</p>
   <div class="sec"><b>Terrein</b><dl>${rij('Arbeidsplaatsen',t.banen?'ca. '+nl(t.banen):'–')}${rij('Omvang',t.ha?nl(t.ha,1)+' ha bruto':'')}${rij('Werkgevers',t.werkgevers?esc(t.werkgevers):'')}${t.ncrit!=null?rij('PVB-criteria',`<span class="crit">${c}</span> ${t.ncrit} van 5`):''}</dl></div>
   <div class="sec"><b>Openbaar vervoer</b><dl>${rij('HOV-halte',h?`${esc(h.naam)}<br><span class="k">${fe(h.m)}<br>${nl(h.vpu)} vertrekken per uur · lijn ${esc(h.lijnen.slice(0,6).join(', '))}</span>`:'geen binnen bereik')}${rij('Station',fs?`${esc(fs.naam)}<br><span class="k">${fe(fs.m)}</span>`:'')}${rij('OV-fiets',fs?ovTekst(t.ov):'')}${t.ovscore!=null?rij('OV-score bus',nl(t.ovscore)+' van 100'):''}${t.fietsscore?rij('Fietsscore',esc(t.fietsscore)):''}</dl></div>
-  <div class="sec"><b>Fietsroutes naar station en P+R</b>${rs.length?`<table class="rt"><thead><tr><th></th><th>km</th><th>fiets</th><th>e-bike</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${r.type==='pr'?'<span class="rp">P+R</span> ':''}${esc(r.naam)}</td><td>${nl(r.m/1000,1)}</td><td>${minF(r.m)} min</td><td>${minE(r.m)} min</td></tr>`).join('')}</tbody></table>`:`<p class="k" style="margin:2px 0">Geen station of P+R binnen 7,5 km fietsen.${t.pr?` Dichtstbijzijnde P+R: ${esc(t.pr)}, ${nl(t.prM/1000,1)} km hemelsbreed.`:''}</p>`}</div>
+  <div class="sec"><b>Fietsroutes naar station en P+R</b>${rs.length?`<table class="rt"><thead><tr><th></th><th>km</th><th>fiets</th><th>e-bike</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${r.type==='pr'?'<span class="rp">P+R</span> ':''}${esc(r.naam)}${r.metPR?' <span class="rp" title="P+R bij het station'+(r.metPR!==true?', '+nl(r.metPR)+' plekken':'')+'">+P+R</span>':''}</td><td>${nl(r.m/1000,1)}</td><td>${minF(r.m)} min</td><td>${minE(r.m)} min</td></tr>`).join('')}</tbody></table>`:`<p class="k" style="margin:2px 0">Geen station of P+R binnen 7,5 km fietsen.${t.pr?` Dichtstbijzijnde P+R: ${esc(t.pr)}, ${nl(t.prM/1000,1)} km hemelsbreed.`:''}</p>`}</div>
   <div class="sec"><b>Openbare deelauto’s</b><dl>${rij('Binnen 500 m',`${t.nGW} Greenwheels, ${t.nMW} MyWheels`)}${rij('Dichtstbij',t.dichtst?`${esc(t.dichtst)}<br><span class="k">${nl(t.dichtstM)} m</span>`:'–')}</dl></div>
   <div class="sec toel"><b>Toelichting</b><ul>
    <li>Fietsafstanden zijn routes over de weg (OpenStreetMap) vanaf het midden van het terrein. Reistijd: fiets ${VF} km/u, e-bike ${VE} km/u. De routes naar stations en P+R binnen 7,5 km staan op de kaart.</li>
