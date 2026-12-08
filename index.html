@@ -107,8 +107,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .pop .sec{border-top:1px solid var(--rule);margin-top:8px;padding-top:6px;font-size:13px}
 .pop .sec b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);margin-bottom:2px}
 .pop .crit{font-size:13px;letter-spacing:2px}
-.bars{display:flex;gap:6px;align-items:flex-end;height:46px;margin:6px 0 2px}
-.bars div{flex:1;background:var(--teal);border-radius:3px 3px 0 0;position:relative;min-height:2px}
+.bars{display:flex;gap:6px;align-items:flex-end;height:46px;margin:22px 0 2px}
+.bars div{flex:1;max-width:26px;background:var(--teal);border-radius:3px 3px 0 0;position:relative;min-height:2px}
 .bars span{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-size:10px;color:var(--soft)}
 .bars em{position:absolute;top:-15px;left:0;right:0;text-align:center;font-size:10px;font-style:normal}
 #tpanel{position:absolute;top:10px;left:10px;bottom:10px;width:min(360px,calc(100% - 70px));overflow:auto;background:#fff;z-index:1000;border-radius:10px;box-shadow:0 3px 14px rgba(0,0,0,.25);padding:14px 16px 12px;display:none;font-size:13px}
@@ -236,7 +236,7 @@ S.forEach(s=>{
   if(!o){ov=`<div class="sec"><b>OV-fiets</b>Geen OV-fietslocatie in de NS-feed.</div>`}
   else{
     let bars='';
-    if(o.perTijd){const ks=Object.keys(o.perTijd).sort();const mx=Math.max(1,...ks.map(k=>o.perTijd[k]));
+    if(o.perTijd&&Object.keys(o.perTijd).length>=3){const ks=Object.keys(o.perTijd).sort();const mx=Math.max(1,...ks.map(k=>o.perTijd[k]));
       bars=`<div class="bars" aria-label="Gemiddeld aantal OV-fietsen per tijdstip op dinsdagochtend">${ks.map(k=>`<div style="height:${Math.max(4,o.perTijd[k]/mx*100)}%"><em>${nl(o.perTijd[k],0)}</em><span>${k}</span></div>`).join('')}</div><div style="height:16px"></div>`}
     ov=`<div class="sec"><b>OV-fiets</b>${o.gem!=null?`<dl><dt>Dinsdag 07-10 u</dt><dd>gem. ${nl(o.gem,1)} fietsen</dd><dt>Helemaal leeg</dt><dd>${nl(o.leeg*100)}% van de metingen</dd><dt>Gemeten</dt><dd>${o.dagen} dinsdag${o.dagen===1?'':'en'}, ${o.metingen} metingen</dd></dl>${bars}`:'<p class="k" style="margin:2px 0">Nog geen dinsdagmeting.</p>'}
     <dl><dt>Laatste stand</dt><dd>${o.laatst==null?'onbekend':nl(o.laatst)+' fietsen'}${o.laatstT?` <span style="color:var(--soft);font-weight:400">(${new Date(o.laatstT).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})})</span>`:''}</dd>${o.ebike?'<dt>Ook</dt><dd>OV-ebike</dd>':''}</dl></div>`}
