@@ -68,6 +68,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .ic svg{width:78%;height:78%;display:block}
 .ic.st{width:24px;height:24px;border-radius:5px;background:#ffc917;border-color:#003082}
 .ic.st.out{opacity:.6}
+.ic .prb{position:absolute;right:-8px;top:-8px;width:13px;height:13px;border-radius:3px;background:#1f5fa8;color:#fff;border:1.5px solid #fff;font:700 9px/11px Arial,Helvetica,sans-serif;text-align:center;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
 .ic .ovb{position:absolute;right:-7px;bottom:-7px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
 .ic.bus{border-radius:4px;background:#0b7a8a}
 .ic.bus.f1{background:#9ec9cf}.ic.bus.f2{background:#3d9fac}.ic.bus.f3{background:#0b6573}
@@ -231,9 +232,10 @@ const layers={};
 // stations
 const stByCode={},stByName={};S.forEach(s=>{stByCode[s.code]=s;stByName[s.naam.toLowerCase()]=s});
 const ls=L.layerGroup();
+const prBij=s=>(PR?PR.locaties:[]).filter(p=>km(p.lat,p.lng,s.lat,s.lng)<0.4);
 S.forEach(s=>{
-  const o=ovPer[s.code];const col=ovKleur(o);
-  const ic=L.divIcon({className:'',html:`<div class="ic st${s.inGMR?'':' out'}">${SVG.trainNS()}<span class="ovb" style="background:${col}" title="${esc(ovTekst(o))}"></span></div>`,iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-13]});
+  const o=ovPer[s.code];const sp=prBij(s);const col=ovKleur(o);
+  const ic=L.divIcon({className:'',html:`<div class="ic st${s.inGMR?'':' out'}">${SVG.trainNS()}${sp.length?'<span class="prb" title="P+R bij het station">P</span>':''}<span class="ovb" style="background:${col}" title="${esc(ovTekst(o))}"></span></div>`,iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-13]});
   let ov='';
   if(!o){ov=`<div class="sec"><b>OV-fiets</b>Geen OV-fietslocatie in de NS-feed.</div>`}
   else{
@@ -244,7 +246,7 @@ S.forEach(s=>{
     <dl><dt>Laatste stand</dt><dd>${o.laatst==null?'onbekend':nl(o.laatst)+' fietsen'}${o.laatstT?` <span style="color:var(--soft);font-weight:400">(${new Date(o.laatstT).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})})</span>`:''}</dd>${o.ebike?'<dt>Ook</dt><dd>OV-ebike</dd>':''}</dl></div>`}
   const nAuto=autos.filter(a=>km(a.lat,a.lng,s.lat,s.lng)<=0.5).length;
   L.marker([s.lat,s.lng],{pane:'stat',icon:ic,title:s.naam,zIndexOffset:2000})
-   .bindPopup(`<div class="pop"><span class="tag" style="background:#22292c">Station</span><h3>${esc(s.naam)}</h3><p class="k">${esc(s.gemeente||'buiten de GMR')}</p>${ov}<div class="sec"><b>Openbare deelauto’s</b>${nAuto} binnen 500 m</div></div>`,{maxWidth:300})
+   .bindPopup(`<div class="pop"><span class="tag" style="background:#22292c">Station</span><h3>${esc(s.naam)}</h3><p class="k">${esc(s.gemeente||'buiten de GMR')}</p>${ov}${sp.length?`<div class="sec"><b>P+R</b>${sp.map(p=>`${esc(p.naam)}${p.plekken?`, ${nl(p.plekken)} parkeerplaatsen`:''}${p.beheerder?` <span class="k">(${esc(p.beheerder)})</span>`:''}`).join('<br>')}</div>`:''}<div class="sec"><b>Openbare deelauto’s</b>${nAuto} binnen 500 m</div></div>`,{maxWidth:300})
    .bindTooltip(esc(s.naam),{permanent:true,direction:'right',offset:[14,0],className:'st-lab'}).addTo(ls)});
 layers.st=ls.addTo(map);
 
@@ -331,7 +333,7 @@ function syncNamen(){const z=map.getZoom();Object.keys(nLayers).forEach(k=>{cons
 map.on('zoomend',syncNamen);syncNamen();
 // P+R
 const prL=L.layerGroup();const PRL=PR?PR.locaties:[];
-PRL.forEach(p=>{
+PRL.filter(p=>!S.some(s=>km(p.lat,p.lng,s.lat,s.lng)<0.4)).forEach(p=>{
   const tn=TT.map(t=>({t,m:Math.round(1000*Math.min(...t.locs.map(([a,b])=>km(p.lat,p.lng,a,b))))})).filter(x=>x.m<=3000&&x.t.lijst!=='longlist').sort((a,b)=>a.m-b.m);
   L.marker([p.lat,p.lng],{pane:'auto',icon:L.divIcon({className:'',html:`<div class="ic pr">${SVG.park()}</div>`,iconSize:[20,20],iconAnchor:[10,10],popupAnchor:[0,-11]})})
    .bindPopup(`<div class="pop"><span class="tag" style="background:#1f5fa8">P+R</span><h3>${esc(p.naam)}</h3><dl>${p.plekken?`<dt>Parkeerplaatsen</dt><dd>${nl(p.plekken)}</dd>`:''}${p.beheerder?`<dt>Beheerder</dt><dd>${esc(p.beheerder)}</dd>`:''}</dl>${tn.length?`<div class="sec"><b>Aangedragen en PVB-terreinen binnen 3 km</b>${tn.slice(0,6).map(x=>`${esc(x.t.naam)} (${nl(x.m/1000,1)} km)`).join('<br>')}</div>`:''}</div>`,{maxWidth:300})
@@ -360,7 +362,7 @@ const LG=[['aangedragen','Bedrijventerreinen: aangedragen','door stakeholders; g
 ['st','Treinstations','bolletje = OV-fietsen op dinsdagochtend',S.filter(s=>s.inGMR).length,'#ffc917','trainNS',true,'5px'],
 ['busnear','HOV-haltes','minstens 8 busvertrekken per uur in de ochtendspits',busNear.getLayers().length,'#0b6573','bus',false,'4px'],
 ['busrest','Overige bushaltes','minder dan 8 vertrekken per uur',busRest.getLayers().length,'#3d9fac','bus',false,'4px'],
-['pr','P+R-terreinen','auto parkeren, laatste stuk met OV of deelfiets',PRL.length,'#1f5fa8','park',true,'4px'],
+['pr','P+R-terreinen','los terrein; bij een station: blauwe P op het stationsicoon',PRL.length,'#1f5fa8','park',true,'4px'],
 ['gw','Greenwheels','openbare deelauto, vaste standplaats',autos.filter(a=>a.t==='gw').length,C.gw,'car',false,'50%'],
 ['mw','MyWheels','openbare deelauto, standplaats of zone',autos.filter(a=>a.t==='mw').length,C.mw,'car',false,'50%']];
 const legend=document.getElementById('legend');
