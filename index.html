@@ -286,8 +286,8 @@ const PAD=()=>{const e=document.getElementById('tpanel');const o=e&&e.classList.
 const SAMEN={};
 function samen(t){if(SAMEN[t.naam])return SAMEN[t.naam];const rs=(RT[t.naam]||[]).map(r=>{const p=decPoly(r.geom);return {...r,pts:p,eind:p[p.length-1]}});
   const st=rs.filter(r=>r.type==='station'),pr=rs.filter(r=>r.type==='pr'),weg=new Set();
-  st.forEach(s=>{const k=pr.find(q=>!weg.has(q)&&km(s.eind[0],s.eind[1],q.eind[0],q.eind[1])<0.4);if(k){s.metPR=k.plekken||true;weg.add(k)}});
-  rs.filter(r=>r.type==='hov').forEach(h=>{const s=st.find(s=>km(s.eind[0],s.eind[1],h.eind[0],h.eind[1])<0.4);if(s){s.metHOV=h;weg.add(h)}});
+  const pos=r=>{if(r.type==='station'){const x=stByName[r.naam.toLowerCase()];if(x)return [x.lat,x.lng]}else if(r.type==='pr'){const x=(PR?PR.locaties:[]).find(p=>p.naam===r.naam);if(x)return [x.lat,x.lng]}return r.eind};
+  st.forEach(s=>{const a=pos(s);const k=pr.find(q=>{if(weg.has(q))return false;const b=pos(q);return km(a[0],a[1],b[0],b[1])<0.4});if(k){s.metPR=k.plekken||true;weg.add(k)}});
   return SAMEN[t.naam]=rs.filter(r=>!weg.has(r)).sort((a,b)=>a.m-b.m);}
 function toonRoutes(t){routeL.clearLayers();labs=[];const rs=samen(t);if(!rs.length){map.fitBounds(L.latLngBounds(t.locs),{...PAD(),maxZoom:14});return;}routeL.addTo(map);const bb=L.latLngBounds(t.locs);
   rs.slice().reverse().forEach(r=>{const pts=r.pts;if(pts.length<2)return;bb.extend(pts);
