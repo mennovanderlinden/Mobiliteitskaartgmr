@@ -321,8 +321,9 @@ const tp=document.createElement('div');tp.id='tpanel';tp.setAttribute('role','di
 L.DomEvent.disableClickPropagation(tp);L.DomEvent.disableScrollPropagation(tp);
 let tOpen=null;
 function sluitT(){map.getContainer().classList.remove('rmode');tp.classList.remove('open');tp.innerHTML='';routeL.clearLayers();tOpen=null;}
-function openT(t){tOpen=t;tp.innerHTML=`<button class="x" aria-label="Sluiten" title="Sluiten">×</button>${popT(t)}`;tp.querySelector('.x').onclick=sluitT;tp.classList.add('open');tp.scrollTop=0;map.getContainer().classList.toggle('rmode',(RT[t.naam]||[]).length>0);toonRoutes(t);}
+function openT(t){map.closePopup();tOpen=t;tp.innerHTML=`<button class="x" aria-label="Sluiten" title="Sluiten">×</button>${popT(t)}`;tp.querySelector('.x').onclick=sluitT;tp.classList.add('open');tp.scrollTop=0;map.getContainer().classList.toggle('rmode',(RT[t.naam]||[]).length>0);toonRoutes(t);}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tOpen)sluitT()});
+map.on('popupopen',()=>{if(tOpen)sluitT()});
 L.control.zoom({position:'topright'}).addTo(map);
 tLayers.aangedragen.addTo(map);
 // namen van terreinen tonen bij inzoomen
