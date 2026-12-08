@@ -84,6 +84,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .pop .rt-bus{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:3px;background:#0b6573;vertical-align:-3px;margin-right:4px}
 .pop .rt-bus svg{width:11px;height:11px}
 .pop .rt-tr svg{width:11px;height:11px}
+.pop .rp.hv{background:#0b6573}
 .pop .rp{display:inline-block;background:#1f5fa8;color:#fff;border-radius:3px;font-size:10px;padding:0 3px}
 .ic.pr{width:20px;height:20px;border-radius:4px;background:#1f5fa8}
 .lowz .ic.pr{transform:scale(.7)}
@@ -286,12 +287,13 @@ const SAMEN={};
 function samen(t){if(SAMEN[t.naam])return SAMEN[t.naam];const rs=(RT[t.naam]||[]).map(r=>{const p=decPoly(r.geom);return {...r,pts:p,eind:p[p.length-1]}});
   const st=rs.filter(r=>r.type==='station'),pr=rs.filter(r=>r.type==='pr'),weg=new Set();
   st.forEach(s=>{const k=pr.find(q=>!weg.has(q)&&km(s.eind[0],s.eind[1],q.eind[0],q.eind[1])<0.4);if(k){s.metPR=k.plekken||true;weg.add(k)}});
+  rs.filter(r=>r.type==='hov').forEach(h=>{const s=st.find(s=>km(s.eind[0],s.eind[1],h.eind[0],h.eind[1])<0.4);if(s){s.metHOV=h;weg.add(h)}});
   return SAMEN[t.naam]=rs.filter(r=>!weg.has(r)).sort((a,b)=>a.m-b.m);}
 function toonRoutes(t){routeL.clearLayers();labs=[];const rs=samen(t);if(!rs.length){map.fitBounds(L.latLngBounds(t.locs),{...PAD(),maxZoom:14});return;}routeL.addTo(map);const bb=L.latLngBounds(t.locs);
   rs.slice().reverse().forEach(r=>{const pts=r.pts;if(pts.length<2)return;bb.extend(pts);
     L.polyline(pts,{pane:'terr',color:'#fff',weight:8,opacity:.9,interactive:false}).addTo(routeL);
     const lijn=L.polyline(pts,{pane:'terr',color:RCOL[r.type],weight:4.5,opacity:.95,dashArray:r.type==='pr'?'8 6':r.type==='hov'?'2 6':null}).addTo(routeL);
-    const lab=`${r.type==='pr'?'P+R ':r.type==='hov'?'HOV-halte ':''}${esc(r.naam)}${r.metPR?' (met P+R)':''} · ${nl(r.m/1000,1)} km · fiets ${minF(r.m)} min · e-bike ${minE(r.m)} min`;
+    const lab=`${r.type==='pr'?'P+R ':r.type==='hov'?'HOV-halte ':''}${esc(r.naam)}${r.metPR&&r.metHOV?' (met P+R en HOV)':r.metPR?' (met P+R)':r.metHOV?' (met HOV)':''} · ${nl(r.m/1000,1)} km · fiets ${minF(r.m)} min · e-bike ${minE(r.m)} min`;
     lijn.bindTooltip(lab,{sticky:true});
     labs.push({m:r.m,tt:L.tooltip({permanent:true,direction:'right',offset:[8,0],className:'rlab'}).setLatLng(pts[pts.length-1]).setContent(lab).addTo(routeL)});});
   map.once('moveend',ontwar);map.fitBounds(bb,{...PAD(),maxZoom:14,animate:true});setTimeout(ontwar,700);}
@@ -303,7 +305,7 @@ function popT(t){
   return `<div class="pop"><span class="tag" style="background:${C[t.lijst]}">${LIJST[t.lijst]}</span><h3>${esc(t.naam)}</h3><p class="k">${esc(t.gemeente)}${t.kern&&t.kern!==t.gemeente?', '+esc(t.kern):''}${t.type?' · '+esc(t.type):''}</p>
   <div class="sec"><b>Terrein</b><dl>${rij('Arbeidsplaatsen',t.banen?'ca. '+nl(t.banen):'–')}${rij('Omvang',t.ha?nl(t.ha,1)+' ha bruto':'')}${rij('Werkgevers',t.werkgevers?esc(t.werkgevers):'')}${t.ncrit!=null?rij('PVB-criteria',`<span class="crit">${c}</span> ${t.ncrit} van 5`):''}</dl></div>
   <div class="sec"><b>Openbaar vervoer</b><dl>${rij('HOV-halte',h?`${esc(h.naam)}<br><span class="k">${nl(h.m/1000,1)} km fietsen<br>${nl(h.vpu)} vertrekken per uur · lijn ${esc(h.lijnen.slice(0,6).join(', '))}</span>`:'geen binnen bereik')}${rij('Station',fs?`${esc(fs.naam)}<br><span class="k">${nl(fs.m/1000,1)} km fietsen</span>`:'')}${rij('OV-fiets',fs?ovTekst(t.ov):'')}${t.ovscore!=null?rij('OV-score bus',nl(t.ovscore)+' van 100'):''}</dl></div>
-  <div class="sec"><b>Fietsroutes naar station, HOV en P+R</b>${rs.length?`<table class="rt"><thead><tr><th></th><th>km</th><th>fiets</th><th>e-bike</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${r.type==='pr'?'<span class="rp">P+R</span> ':r.type==='hov'?`<span class="rt-bus" title="HOV-halte, ${nl(r.vpu)} vertrekken per uur">${SVG.bus('#0b6573')}</span>`:`<span class="rt-tr">${SVG.trainNS()}</span>`}${esc(r.naam)}${r.metPR?' <span class="rp" title="P+R bij het station'+(r.metPR!==true?', '+nl(r.metPR)+' plekken':'')+'">+P+R</span>':''}</td><td>${nl(r.m/1000,1)}</td><td>${minF(r.m)} min</td><td>${minE(r.m)} min</td></tr>`).join('')}</tbody></table>`:`<p class="k" style="margin:2px 0">Geen station, HOV-halte of P+R binnen 7,5 km fietsen.${t.pr?` Dichtstbijzijnde P+R: ${esc(t.pr)}, ${nl(t.prM/1000,1)} km hemelsbreed.`:''}</p>`}${t.fietsscore?`<dl style="margin-top:6px">${rij('Fietsscore',esc(t.fietsscore))}</dl>`:''}</div>
+  <div class="sec"><b>Fietsroutes naar station, HOV en P+R</b>${rs.length?`<table class="rt"><thead><tr><th></th><th>km</th><th>fiets</th><th>e-bike</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${r.type==='pr'?'<span class="rp">P+R</span> ':r.type==='hov'?`<span class="rt-bus" title="HOV-halte, ${nl(r.vpu)} vertrekken per uur">${SVG.bus('#0b6573')}</span>`:`<span class="rt-tr">${SVG.trainNS()}</span>`}${esc(r.naam)}${r.metPR?' <span class="rp" title="P+R bij het station'+(r.metPR!==true?', '+nl(r.metPR)+' plekken':'')+'">+P+R</span>':''}${r.metHOV?` <span class="rp hv" title="HOV-halte bij het station: ${esc(r.metHOV.naam)}, ${nl(r.metHOV.vpu)} vertrekken per uur">+HOV</span>`:''}</td><td>${nl(r.m/1000,1)}</td><td>${minF(r.m)} min</td><td>${minE(r.m)} min</td></tr>`).join('')}</tbody></table>`:`<p class="k" style="margin:2px 0">Geen station, HOV-halte of P+R binnen 7,5 km fietsen.${t.pr?` Dichtstbijzijnde P+R: ${esc(t.pr)}, ${nl(t.prM/1000,1)} km hemelsbreed.`:''}</p>`}${t.fietsscore?`<dl style="margin-top:6px">${rij('Fietsscore',esc(t.fietsscore))}</dl>`:''}</div>
   <div class="sec"><b>Openbare deelauto’s</b><dl>${rij('Binnen 500 m',`${t.nGW} Greenwheels, ${t.nMW} MyWheels`)}${rij('Dichtstbij',t.dichtst?`${esc(t.dichtst)}<br><span class="k">${nl(t.dichtstM)} m</span>`:'–')}</dl></div>
   <div class="sec toel"><b>Toelichting</b><ul>
    <li>Fietsafstanden zijn routes over de weg (OpenStreetMap) vanaf het midden van het terrein. Reistijd: fiets ${VF} km/u, e-bike ${VE} km/u. De routes naar stations, de dichtstbijzijnde HOV-halte en P+R binnen 7,5 km staan op de kaart.</li>
