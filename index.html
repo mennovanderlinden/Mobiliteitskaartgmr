@@ -110,6 +110,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 #tpanel.open{display:block}
 #tpanel .x{position:sticky;top:0;float:right;margin:-6px -8px 0 0;border:0;background:#fff;font-size:22px;line-height:1;cursor:pointer;color:var(--soft);padding:2px 6px}
 #tpanel .pop{margin:0}
+.pop .toel ul{margin:4px 0 0;padding-left:16px;color:var(--soft);font-size:11.5px;line-height:1.4}
+.pop .toel li{margin:2px 0}
+.pop dd .k{font-size:12px}
 @media(max-width:600px){#map{height:72vh;min-height:360px}#tpanel{bottom:auto;max-height:55%}.site-foot img{height:36px}}
 </style>
 </head>
@@ -272,12 +275,19 @@ function toonRoutes(t){routeL.clearLayers();const rs=RT[t.naam]||[];if(!rs.lengt
   map.fitBounds(bb,{...PAD(),maxZoom:14,animate:true});}
 function popT(t){
   const c=t.crit.map((x,i)=>`<span title="${crit[i]}: ${x===1?'voldoet':x===0?'voldoet niet':'onbekend'}">${x===1?'●':x===0?'○':'·'}</span>`).join('');
+  const rs=RT[t.naam]||[];const h=t.fHov,fs=t.fStation;
+  const fe=m=>`${nl(m/1000,1)} km · fiets ${minF(m)} min · e-bike ${minE(m)} min`;
+  const rij=(dt,dd)=>dd?`<dt>${dt}</dt><dd style="white-space:normal">${dd}</dd>`:'';
   return `<div class="pop"><span class="tag" style="background:${C[t.lijst]}">${LIJST[t.lijst]}</span><h3>${esc(t.naam)}</h3><p class="k">${esc(t.gemeente)}${t.kern&&t.kern!==t.gemeente?', '+esc(t.kern):''}${t.type?' · '+esc(t.type):''}</p>
-  <dl><dt>Arbeidsplaatsen</dt><dd>${t.banen?'ca. '+nl(t.banen):'–'}</dd>${t.ha?`<dt>Omvang</dt><dd>${nl(t.ha,1)} ha bruto</dd>`:''}${t.ncrit!=null?`<dt>PVB-criteria</dt><dd><span class="crit">${c}</span> ${t.ncrit} van 5</dd>`:''}${t.werkgevers?`<dt>Werkgevers</dt><dd style="white-space:normal">${esc(t.werkgevers)}</dd>`:''}</dl>
-  <div class="sec"><b>Fietsen naar trein en HOV</b><dl><dt>Station</dt><dd style="white-space:normal">${t.fStation?`${esc(t.fStation.naam)}, ${nl(t.fStation.m/1000,1)} km (ca. ${t.fStation.min} min)`:'–'}</dd><dt>OV-fiets</dt><dd>${ovTekst(t.ov)}</dd><dt>HOV-halte</dt><dd style="white-space:normal">${t.fHov?`${esc(t.fHov.naam)}, ${nl(t.fHov.m/1000,1)} km (ca. ${t.fHov.min} min); ${nl(t.fHov.vpu)} vertr./uur, lijn ${esc(t.fHov.lijnen.slice(0,6).join(', '))}`:'–'}</dd>${t.ovscore!=null?`<dt>OV-score bus</dt><dd>${nl(t.ovscore)} (PVB, 0-100)</dd>`:''}${t.fietsscore?`<dt>Fietsscore</dt><dd>${esc(t.fietsscore)} (PVB)</dd>`:''}</dl><p class="k" style="margin:4px 0 0;font-size:12px">Fietsroute over de weg (OpenStreetMap) vanaf het midden van het terrein. HOV-halte: minstens 8 busvertrekken per uur op dinsdag 07-10 u, beide richtingen samen.</p></div>
-  ${(RT[t.naam]||[]).length?`<div class="sec"><b>Fietsroutes binnen 7,5 km</b><table class="rt"><thead><tr><th></th><th>km</th><th>fiets</th><th>e-bike</th></tr></thead><tbody>${RT[t.naam].map(r=>`<tr><td>${r.type==='pr'?'<span class="rp">P+R</span> ':''}${esc(r.naam)}</td><td>${nl(r.m/1000,1)}</td><td>${minF(r.m)} min</td><td>${minE(r.m)} min</td></tr>`).join('')}</tbody></table><p class="k" style="margin:4px 0 0;font-size:12px">Routes staan op de kaart. Fiets ${VF} km/u, e-bike ${VE} km/u.</p></div>`:`<div class="sec"><b>Fietsroutes binnen 7,5 km</b><span class="k">Geen station of P+R binnen 7,5 km fietsen.</span></div>`}
-  <div class="sec"><b>P+R</b>${t.pr?`<dl><dt>Dichtstbij</dt><dd style="white-space:normal">${esc(t.pr)}, ${nl(t.prM)} m</dd></dl><p class="k" style="margin:4px 0 0;font-size:12px">Gemeten vanaf de terreingrens. Auto naar de P+R, laatste stuk op de deelfiets.</p>`:'–'}</div>
-  <div class="sec"><b>Openbare deelauto’s</b><dl><dt>Binnen 500 m</dt><dd>${t.nGW} Greenwheels, ${t.nMW} MyWheels</dd><dt>Dichtstbij</dt><dd style="white-space:normal">${t.dichtst?`${nl(t.dichtstM)} m, ${esc(t.dichtst)}`:'–'}</dd></dl><p class="k" style="margin:4px 0 0;font-size:12px">Gemeten vanaf de terreingrens, stand ${esc(fD(T.deelautoStand))}.</p></div></div>`}
+  <div class="sec"><b>Terrein</b><dl>${rij('Arbeidsplaatsen',t.banen?'ca. '+nl(t.banen):'–')}${rij('Omvang',t.ha?nl(t.ha,1)+' ha bruto':'')}${rij('Werkgevers',t.werkgevers?esc(t.werkgevers):'')}${t.ncrit!=null?rij('PVB-criteria',`<span class="crit">${c}</span> ${t.ncrit} van 5`):''}</dl></div>
+  <div class="sec"><b>Openbaar vervoer</b><dl>${rij('HOV-halte',h?`${esc(h.naam)}<br><span class="k">${fe(h.m)}<br>${nl(h.vpu)} vertrekken per uur · lijn ${esc(h.lijnen.slice(0,6).join(', '))}</span>`:'geen binnen bereik')}${rij('Station',fs?`${esc(fs.naam)}<br><span class="k">${fe(fs.m)}</span>`:'')}${rij('OV-fiets',fs?ovTekst(t.ov):'')}${t.ovscore!=null?rij('OV-score bus',nl(t.ovscore)+' van 100'):''}${t.fietsscore?rij('Fietsscore',esc(t.fietsscore)):''}</dl></div>
+  <div class="sec"><b>Fietsroutes naar station en P+R</b>${rs.length?`<table class="rt"><thead><tr><th></th><th>km</th><th>fiets</th><th>e-bike</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${r.type==='pr'?'<span class="rp">P+R</span> ':''}${esc(r.naam)}</td><td>${nl(r.m/1000,1)}</td><td>${minF(r.m)} min</td><td>${minE(r.m)} min</td></tr>`).join('')}</tbody></table>`:`<p class="k" style="margin:2px 0">Geen station of P+R binnen 7,5 km fietsen.${t.pr?` Dichtstbijzijnde P+R: ${esc(t.pr)}, ${nl(t.prM/1000,1)} km hemelsbreed.`:''}</p>`}</div>
+  <div class="sec"><b>Openbare deelauto’s</b><dl>${rij('Binnen 500 m',`${t.nGW} Greenwheels, ${t.nMW} MyWheels`)}${rij('Dichtstbij',t.dichtst?`${esc(t.dichtst)}<br><span class="k">${nl(t.dichtstM)} m</span>`:'–')}</dl></div>
+  <div class="sec toel"><b>Toelichting</b><ul>
+   <li>Fietsafstanden zijn routes over de weg (OpenStreetMap) vanaf het midden van het terrein. Reistijd: fiets ${VF} km/u, e-bike ${VE} km/u. De routes naar stations en P+R binnen 7,5 km staan op de kaart.</li>
+   <li>HOV-halte: minstens 8 busvertrekken per uur op dinsdag 07-10 u, beide richtingen samen.</li>
+   <li>Arbeidsplaatsen, PVB-criteria, OV-score en fietsscore komen uit de PVB-datatool.</li>
+   <li>Deelauto’s gemeten vanaf de terreingrens, stand ${esc(fD(T.deelautoStand))}.</li></ul></div></div>`}
 const tLayers={aangedragen:L.layerGroup(),pvb:L.layerGroup(),longlist:L.layerGroup()};
 const rad=b=>b?Math.max(7,Math.min(17,Math.sqrt(b)/4.2)):7;
 const tMark={};
