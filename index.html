@@ -66,7 +66,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .leaflet-container{font:14px/1.45 Inter,system-ui,sans-serif}
 .ic{display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);position:relative}
 .ic svg{width:78%;height:78%;display:block}
-.ic.st{width:24px;height:24px;border-radius:5px;background:#1b2a4a}
+.ic.st{width:24px;height:24px;border-radius:5px;background:#ffc917;border-color:#003082}
 .ic.st.out{opacity:.6}
 .ic .ovb{position:absolute;right:-7px;bottom:-7px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
 .ic.bus{border-radius:4px;background:#0b7a8a}
@@ -79,7 +79,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .pop table.rt th{color:var(--soft);font-weight:500;text-align:right;padding:1px 4px}
 .pop table.rt td{padding:1px 4px;text-align:right;white-space:nowrap}
 .pop table.rt td:first-child,.pop table.rt th:first-child{text-align:left;white-space:normal}
-.pop .rt-tr{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:3px;background:#1d2b53;vertical-align:-3px;margin-right:4px}
+.pop .rt-tr{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:3px;background:#ffc917;vertical-align:-3px;margin-right:4px}
 .pop .rt-tr svg{width:11px;height:11px}
 .pop .rp{display:inline-block;background:#1f5fa8;color:#fff;border-radius:3px;font-size:10px;padding:0 3px}
 .ic.pr{width:20px;height:20px;border-radius:4px;background:#1f5fa8}
@@ -97,6 +97,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .st-lab{background:transparent;border:0;box-shadow:none;color:#22292c;font-weight:600;font-size:11.5px;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;padding:0}
 .st-lab::before{display:none}
 .nolab .st-lab{display:none}
+.rmode .st-lab,.rmode .tlab{display:none}
 .leaflet-popup-content{margin:12px 14px;min-width:230px;max-width:300px}
 .pop h3{margin:0 0 2px;font-size:15px;line-height:1.3}
 .pop .k{color:var(--soft);font-size:13px;margin:0 0 6px}
@@ -171,7 +172,8 @@ if(!T||!S||!G){document.getElementById('upd').textContent='De data kon niet word
 const km=(a,b,c,d)=>{const x=(d-b)*Math.PI/180*Math.cos((a+c)/2*Math.PI/180),y=(c-a)*Math.PI/180;return 6371*Math.hypot(x,y)};
 const C={aangedragen:'#e8590c',pvb:'#f4a03a',longlist:'#9aa3a6',gw:'#c8262c',mw:'#2457c5'};
 const SVG={
- train:c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5h10a3 3 0 0 1 3 3V15a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5.5a3 3 0 0 1 3-3z" fill="#fff"/><rect x="6.3" y="5.3" width="11.4" height="5.2" rx="1" fill="${c}"/><circle cx="8.4" cy="14.2" r="1.4" fill="${c}"/><circle cx="15.6" cy="14.2" r="1.4" fill="${c}"/><path d="M8.5 18.5 6.5 21.5M15.5 18.5l2 3" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+ train:(c,b="#fff")=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5h10a3 3 0 0 1 3 3V15a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5.5a3 3 0 0 1 3-3z" fill="${b}"/><rect x="6.3" y="5.3" width="11.4" height="5.2" rx="1" fill="${c}"/><circle cx="8.4" cy="14.2" r="1.4" fill="${c}"/><circle cx="15.6" cy="14.2" r="1.4" fill="${c}"/><path d="M8.5 18.5 6.5 21.5M15.5 18.5l2 3" stroke="${b}" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+ trainNS:()=>SVG.train("#ffc917","#003082"),
  bus:c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="15.5" rx="2.6" fill="#fff"/><rect x="5.8" y="5" width="12.4" height="6.2" rx="1" fill="${c}"/><circle cx="8" cy="14.6" r="1.2" fill="${c}"/><circle cx="16" cy="14.6" r="1.2" fill="${c}"/><rect x="5.6" y="17.5" width="3.2" height="3.6" rx="1" fill="#fff"/><rect x="15.2" y="17.5" width="3.2" height="3.6" rx="1" fill="#fff"/></svg>`,
  car:c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11.5 6.3 6.8A2.2 2.2 0 0 1 8.4 5.4h7.2a2.2 2.2 0 0 1 2.1 1.4l1.8 4.7v6a1 1 0 0 1-1 1h-1.6a1 1 0 0 1-1-1V16.4H8.1v1.1a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1z" fill="#fff"/><path d="M7.1 10.8 8.3 7.6h7.4l1.2 3.2z" fill="${c}"/><circle cx="8" cy="13.6" r="1.2" fill="${c}"/><circle cx="16" cy="13.6" r="1.2" fill="${c}"/></svg>`,
  park:c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="17.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="16" fill="#fff">P</text></svg>`,
@@ -231,7 +233,7 @@ const stByCode={},stByName={};S.forEach(s=>{stByCode[s.code]=s;stByName[s.naam.t
 const ls=L.layerGroup();
 S.forEach(s=>{
   const o=ovPer[s.code];const col=ovKleur(o);
-  const ic=L.divIcon({className:'',html:`<div class="ic st${s.inGMR?'':' out'}">${SVG.train('#1b2a4a')}<span class="ovb" style="background:${col}" title="${esc(ovTekst(o))}"></span></div>`,iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-13]});
+  const ic=L.divIcon({className:'',html:`<div class="ic st${s.inGMR?'':' out'}">${SVG.trainNS()}<span class="ovb" style="background:${col}" title="${esc(ovTekst(o))}"></span></div>`,iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-13]});
   let ov='';
   if(!o){ov=`<div class="sec"><b>OV-fiets</b>Geen OV-fietslocatie in de NS-feed.</div>`}
   else{
@@ -262,7 +264,7 @@ const crit=['500+ banen','station 1-3 km','OV-score bus laag','ver naar bus','fi
 // fietsroutes naar stations en P+R binnen 7,5 km
 const RT=R?R.routes:{};const VF=15,VE=20;
 const minF=m=>Math.round(m/1000/VF*60),minE=m=>Math.round(m/1000/VE*60);
-const RCOL={station:'#1d2b53',pr:'#1f5fa8'};
+const RCOL={station:'#003082',pr:'#1f5fa8'};
 function decPoly(str){let i=0,lat=0,lng=0,o=[];while(i<str.length){let b,sh=0,r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);lat+=r&1?~(r>>1):r>>1;sh=0;r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);lng+=r&1?~(r>>1):r>>1;o.push([lat/1e5,lng/1e5])}return o}
 const routeL=L.layerGroup();let labs=[];
 // labels van routes uit elkaar houden: kortste route eerst, anders schuiven, anders verbergen
@@ -297,7 +299,7 @@ function popT(t){
   return `<div class="pop"><span class="tag" style="background:${C[t.lijst]}">${LIJST[t.lijst]}</span><h3>${esc(t.naam)}</h3><p class="k">${esc(t.gemeente)}${t.kern&&t.kern!==t.gemeente?', '+esc(t.kern):''}${t.type?' · '+esc(t.type):''}</p>
   <div class="sec"><b>Terrein</b><dl>${rij('Arbeidsplaatsen',t.banen?'ca. '+nl(t.banen):'–')}${rij('Omvang',t.ha?nl(t.ha,1)+' ha bruto':'')}${rij('Werkgevers',t.werkgevers?esc(t.werkgevers):'')}${t.ncrit!=null?rij('PVB-criteria',`<span class="crit">${c}</span> ${t.ncrit} van 5`):''}</dl></div>
   <div class="sec"><b>Openbaar vervoer</b><dl>${rij('HOV-halte',h?`${esc(h.naam)}<br><span class="k">${nl(h.m/1000,1)} km fietsen<br>${nl(h.vpu)} vertrekken per uur · lijn ${esc(h.lijnen.slice(0,6).join(', '))}</span>`:'geen binnen bereik')}${rij('Station',fs?`${esc(fs.naam)}<br><span class="k">${nl(fs.m/1000,1)} km fietsen</span>`:'')}${rij('OV-fiets',fs?ovTekst(t.ov):'')}${t.ovscore!=null?rij('OV-score bus',nl(t.ovscore)+' van 100'):''}</dl></div>
-  <div class="sec"><b>Fietsroutes naar station en P+R</b>${rs.length?`<table class="rt"><thead><tr><th></th><th>km</th><th>fiets</th><th>e-bike</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${r.type==='pr'?'<span class="rp">P+R</span> ':`<span class="rt-tr">${SVG.train('#fff')}</span>`}${esc(r.naam)}${r.metPR?' <span class="rp" title="P+R bij het station'+(r.metPR!==true?', '+nl(r.metPR)+' plekken':'')+'">+P+R</span>':''}</td><td>${nl(r.m/1000,1)}</td><td>${minF(r.m)} min</td><td>${minE(r.m)} min</td></tr>`).join('')}</tbody></table>`:`<p class="k" style="margin:2px 0">Geen station of P+R binnen 7,5 km fietsen.${t.pr?` Dichtstbijzijnde P+R: ${esc(t.pr)}, ${nl(t.prM/1000,1)} km hemelsbreed.`:''}</p>`}${t.fietsscore?`<dl style="margin-top:6px">${rij('Fietsscore',esc(t.fietsscore))}</dl>`:''}</div>
+  <div class="sec"><b>Fietsroutes naar station en P+R</b>${rs.length?`<table class="rt"><thead><tr><th></th><th>km</th><th>fiets</th><th>e-bike</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${r.type==='pr'?'<span class="rp">P+R</span> ':`<span class="rt-tr">${SVG.trainNS()}</span>`}${esc(r.naam)}${r.metPR?' <span class="rp" title="P+R bij het station'+(r.metPR!==true?', '+nl(r.metPR)+' plekken':'')+'">+P+R</span>':''}</td><td>${nl(r.m/1000,1)}</td><td>${minF(r.m)} min</td><td>${minE(r.m)} min</td></tr>`).join('')}</tbody></table>`:`<p class="k" style="margin:2px 0">Geen station of P+R binnen 7,5 km fietsen.${t.pr?` Dichtstbijzijnde P+R: ${esc(t.pr)}, ${nl(t.prM/1000,1)} km hemelsbreed.`:''}</p>`}${t.fietsscore?`<dl style="margin-top:6px">${rij('Fietsscore',esc(t.fietsscore))}</dl>`:''}</div>
   <div class="sec"><b>Openbare deelauto’s</b><dl>${rij('Binnen 500 m',`${t.nGW} Greenwheels, ${t.nMW} MyWheels`)}${rij('Dichtstbij',t.dichtst?`${esc(t.dichtst)}<br><span class="k">${nl(t.dichtstM)} m</span>`:'–')}</dl></div>
   <div class="sec toel"><b>Toelichting</b><ul>
    <li>Fietsafstanden zijn routes over de weg (OpenStreetMap) vanaf het midden van het terrein. Reistijd: fiets ${VF} km/u, e-bike ${VE} km/u. De routes naar stations en P+R binnen 7,5 km staan op de kaart.</li>
@@ -316,8 +318,8 @@ const tMark={};
 const tp=document.createElement('div');tp.id='tpanel';tp.setAttribute('role','dialog');tp.setAttribute('aria-label','Informatie bedrijventerrein');map.getContainer().appendChild(tp);
 L.DomEvent.disableClickPropagation(tp);L.DomEvent.disableScrollPropagation(tp);
 let tOpen=null;
-function sluitT(){tp.classList.remove('open');tp.innerHTML='';routeL.clearLayers();tOpen=null;}
-function openT(t){tOpen=t;tp.innerHTML=`<button class="x" aria-label="Sluiten" title="Sluiten">×</button>${popT(t)}`;tp.querySelector('.x').onclick=sluitT;tp.classList.add('open');tp.scrollTop=0;toonRoutes(t);}
+function sluitT(){map.getContainer().classList.remove('rmode');tp.classList.remove('open');tp.innerHTML='';routeL.clearLayers();tOpen=null;}
+function openT(t){tOpen=t;tp.innerHTML=`<button class="x" aria-label="Sluiten" title="Sluiten">×</button>${popT(t)}`;tp.querySelector('.x').onclick=sluitT;tp.classList.add('open');tp.scrollTop=0;map.getContainer().classList.toggle('rmode',(RT[t.naam]||[]).length>0);toonRoutes(t);}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tOpen)sluitT()});
 L.control.zoom({position:'topright'}).addTo(map);
 tLayers.aangedragen.addTo(map);
@@ -355,7 +357,7 @@ const bh=B?B.haltes:[];
 const LG=[['aangedragen','Bedrijventerreinen: aangedragen','door stakeholders; grootte = arbeidsplaatsen',cnt('aangedragen'),C.aangedragen,'factory',true,'50%'],
 ['pvb','Bedrijventerreinen: PVB-data','nieuw, drie of meer PVB-criteria',cnt('pvb'),C.pvb,'factory',false,'50%'],
 ['longlist','Bedrijventerreinen: longlist','overige terreinen in de regio',cnt('longlist'),C.longlist,'factory',false,'50%'],
-['st','Treinstations','bolletje = OV-fietsen op dinsdagochtend',S.filter(s=>s.inGMR).length,'#1b2a4a','train',true,'5px'],
+['st','Treinstations','bolletje = OV-fietsen op dinsdagochtend',S.filter(s=>s.inGMR).length,'#ffc917','trainNS',true,'5px'],
 ['busnear','HOV-haltes','minstens 8 busvertrekken per uur in de ochtendspits',busNear.getLayers().length,'#0b6573','bus',false,'4px'],
 ['busrest','Overige bushaltes','minder dan 8 vertrekken per uur',busRest.getLayers().length,'#3d9fac','bus',false,'4px'],
 ['pr','P+R-terreinen','auto parkeren, laatste stuk met OV of deelfiets',PRL.length,'#1f5fa8','park',true,'4px'],
