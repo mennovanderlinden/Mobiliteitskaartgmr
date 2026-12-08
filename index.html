@@ -15,7 +15,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
 :root{--bg:#fff;--ink:#14161a;--soft:#5b6266;--rule:#dfe5e6;--teal:#005f65;--gw:#c8262c;--mw:#2457c5;--panel:#f6f8f8;
---t1:#e8590c;--t2:#8e3fc4;--t3:#9aa3a6;--ok:#1d8a4e;--mid:#e3a21a;--bad:#c8262c;--none:#8c9497}
+--t1:#e8590c;--t2:#f4a03a;--t3:#9aa3a6;--ok:#1d8a4e;--mid:#e3a21a;--bad:#c8262c;--none:#8c9497}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -164,7 +164,7 @@ const [T,S,G,O,B,PR,R,D]=await Promise.all([
 if(!T||!S||!G){document.getElementById('upd').textContent='De data kon niet worden geladen. Probeer het later opnieuw.';return}
 
 const km=(a,b,c,d)=>{const x=(d-b)*Math.PI/180*Math.cos((a+c)/2*Math.PI/180),y=(c-a)*Math.PI/180;return 6371*Math.hypot(x,y)};
-const C={aangedragen:'#e8590c',pvb:'#8e3fc4',longlist:'#9aa3a6',gw:'#c8262c',mw:'#2457c5'};
+const C={aangedragen:'#e8590c',pvb:'#f4a03a',longlist:'#9aa3a6',gw:'#c8262c',mw:'#2457c5'};
 const SVG={
  train:c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5h10a3 3 0 0 1 3 3V15a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5.5a3 3 0 0 1 3-3z" fill="#fff"/><rect x="6.3" y="5.3" width="11.4" height="5.2" rx="1" fill="${c}"/><circle cx="8.4" cy="14.2" r="1.4" fill="${c}"/><circle cx="15.6" cy="14.2" r="1.4" fill="${c}"/><path d="M8.5 18.5 6.5 21.5M15.5 18.5l2 3" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg>`,
  bus:c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="15.5" rx="2.6" fill="#fff"/><rect x="5.8" y="5" width="12.4" height="6.2" rx="1" fill="${c}"/><circle cx="8" cy="14.6" r="1.2" fill="${c}"/><circle cx="16" cy="14.6" r="1.2" fill="${c}"/><rect x="5.6" y="17.5" width="3.2" height="3.6" rx="1" fill="#fff"/><rect x="15.2" y="17.5" width="3.2" height="3.6" rx="1" fill="#fff"/></svg>`,
