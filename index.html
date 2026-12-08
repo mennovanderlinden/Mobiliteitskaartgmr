@@ -259,9 +259,18 @@ const RT=R?R.routes:{};const VF=15,VE=20;
 const minF=m=>Math.round(m/1000/VF*60),minE=m=>Math.round(m/1000/VE*60);
 const RCOL={station:'#1d2b53',pr:'#1f5fa8'};
 function decPoly(str){let i=0,lat=0,lng=0,o=[];while(i<str.length){let b,sh=0,r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);lat+=r&1?~(r>>1):r>>1;sh=0;r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);lng+=r&1?~(r>>1):r>>1;o.push([lat/1e5,lng/1e5])}return o}
-const routeL=L.layerGroup();
+const routeL=L.layerGroup();let labs=[];
+// labels van routes uit elkaar houden: kortste route eerst, anders schuiven, anders verbergen
+const KAND=[['right',8,0],['left',-8,0],['right',8,-20],['right',8,20],['left',-8,-20],['left',-8,20],['top',0,-8],['bottom',0,8],['right',8,-40],['right',8,40],['left',-8,-40],['left',-8,40]];
+function ontwar(){if(!labs.length)return;const pan=document.getElementById('tpanel');const pr=pan&&pan.classList.contains('open')?pan.getBoundingClientRect():null;const mr=map.getContainer().getBoundingClientRect();
+  const over=(a,b)=>a.left<b.right+3&&a.right+3>b.left&&a.top<b.bottom+2&&a.bottom+2>b.top;const gezet=[];
+  labs.slice().sort((a,b)=>a.m-b.m).forEach(l=>{const el=l.tt.getElement();if(!el)return;el.style.display='';let ok=false;
+    for(const [d,x,y] of KAND){l.tt.options.direction=d;l.tt.options.offset=L.point(x,y);l.tt.update();const r=el.getBoundingClientRect();
+      if(gezet.some(g=>over(r,g))||(pr&&over(r,pr))||r.left<mr.left||r.right>mr.right||r.top<mr.top||r.bottom>mr.bottom)continue;gezet.push(r);ok=true;break;}
+    if(!ok)el.style.display='none';});}
+map.on('zoomend',()=>{if(labs.length)setTimeout(ontwar,50)});
 const PAD=()=>{const e=document.getElementById('tpanel');const o=e&&e.classList.contains('open');const smal=map.getSize().x<=600;return {paddingTopLeft:[o&&!smal?e.offsetWidth+30:30,o&&smal?e.offsetHeight+30:30],paddingBottomRight:[30,30]}};
-function toonRoutes(t){routeL.clearLayers();const rs=RT[t.naam]||[];if(!rs.length){map.fitBounds(L.latLngBounds(t.locs),{...PAD(),maxZoom:14});return;}routeL.addTo(map);const bb=L.latLngBounds(t.locs);
+function toonRoutes(t){routeL.clearLayers();labs=[];const rs=RT[t.naam]||[];if(!rs.length){map.fitBounds(L.latLngBounds(t.locs),{...PAD(),maxZoom:14});return;}routeL.addTo(map);const bb=L.latLngBounds(t.locs);
   const eind=rs.map(r=>{const p=decPoly(r.geom);return p[p.length-1]});
   const naast=(i,type)=>rs.findIndex((q,j)=>j!==i&&q.type===type&&km(eind[i][0],eind[i][1],eind[j][0],eind[j][1])<0.4);
   rs.slice().reverse().forEach((r,ri)=>{const i=rs.length-1-ri;const pts=decPoly(r.geom);if(pts.length<2)return;bb.extend(pts);
@@ -271,8 +280,8 @@ function toonRoutes(t){routeL.clearLayers();const rs=RT[t.naam]||[];if(!rs.lengt
     lijn.bindTooltip(lab,{sticky:true});
     if(r.type==='pr'&&naast(i,'station')>=0)return;
     const metPR=r.type==='station'&&naast(i,'pr')>=0;
-    L.tooltip({permanent:true,direction:'right',offset:[8,0],className:'rlab'}).setLatLng(pts[pts.length-1]).setContent(lab+(metPR?' · met P+R':'')).addTo(routeL);});
-  map.fitBounds(bb,{...PAD(),maxZoom:14,animate:true});}
+    labs.push({m:r.m,tt:L.tooltip({permanent:true,direction:'right',offset:[8,0],className:'rlab'}).setLatLng(pts[pts.length-1]).setContent(lab+(metPR?' · met P+R':'')).addTo(routeL)});});
+  map.once('moveend',ontwar);map.fitBounds(bb,{...PAD(),maxZoom:14,animate:true});setTimeout(ontwar,700);}
 function popT(t){
   const c=t.crit.map((x,i)=>`<span title="${crit[i]}: ${x===1?'voldoet':x===0?'voldoet niet':'onbekend'}">${x===1?'●':x===0?'○':'·'}</span>`).join('');
   const rs=RT[t.naam]||[];const h=t.fHov,fs=t.fStation;
