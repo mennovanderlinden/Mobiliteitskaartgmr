@@ -224,7 +224,7 @@ const layers={};
   L.marker([xs[0].lat,xs[0].lng],{pane:'auto',icon:L.divIcon({className:'',html:`<div class="ic car" style="background:${C[t]};width:${sz}px;height:${sz}px">${SVG.car(C[t])}</div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2],popupAnchor:[0,-sz/2]})})
    .bindPopup(`<div class="pop"><span class="tag" style="background:${C[t]}">${naam}${xs.length>1?` · ${xs.length} auto’s`:''}</span><h3>${esc(xs[0].addr)}, ${esc(xs[0].city)}</h3><p class="k">${xs.map(x=>esc(x.model)).join(', ')}</p>${xs[0].url?`<a href="${esc(xs[0].url)}" target="_blank" rel="noopener" style="color:${C[t]};font-weight:600">Bekijk bij ${naam} →</a>`:''}</div>`)
    .bindTooltip(`${naam}: ${xs.length>1?xs.length+' auto’s':esc(xs[0].model)}`,{direction:'top',offset:[0,-5]}).addTo(lg)});
-  layers[t]=lg.addTo(map)});
+  layers[t]=lg});
 
 // stations
 const stByCode={},stByName={};S.forEach(s=>{stByCode[s.code]=s;stByName[s.naam.toLowerCase()]=s});
@@ -359,8 +359,8 @@ const LG=[['aangedragen','Bedrijventerreinen: aangedragen','door stakeholders; g
 ['busnear','HOV-haltes','minstens 8 busvertrekken per uur in de ochtendspits',busNear.getLayers().length,'#0b6573','bus',false,'4px'],
 ['busrest','Overige bushaltes','minder dan 8 vertrekken per uur',busRest.getLayers().length,'#3d9fac','bus',false,'4px'],
 ['pr','P+R-terreinen','auto parkeren, laatste stuk met OV of deelfiets',PRL.length,'#1f5fa8','park',true,'4px'],
-['gw','Greenwheels','openbare deelauto, vaste standplaats',autos.filter(a=>a.t==='gw').length,C.gw,'car',true,'50%'],
-['mw','MyWheels','openbare deelauto, standplaats of zone',autos.filter(a=>a.t==='mw').length,C.mw,'car',true,'50%']];
+['gw','Greenwheels','openbare deelauto, vaste standplaats',autos.filter(a=>a.t==='gw').length,C.gw,'car',false,'50%'],
+['mw','MyWheels','openbare deelauto, standplaats of zone',autos.filter(a=>a.t==='mw').length,C.mw,'car',false,'50%']];
 const legend=document.getElementById('legend');
 legend.innerHTML=LG.map(([k,t,s,n,col,ic,on,r])=>`<label><input type="checkbox" data-k="${k}" ${on?'checked':''}><span class="swi" style="background:${col};border-radius:${r}">${SVG[ic](col)}</span><span>${t}<small>${s}</small></span><span class="n">${n}</span></label>`).join('');
 legend.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;e.target.checked?layers[k].addTo(map):map.removeLayer(layers[k]);if(tLayers[k]){syncBus();syncNamen()}});

@@ -5,15 +5,21 @@ die de NS-gegevens over beschikbare huurfietsen doorgeeft.
 
 Elke run slaat de actuele stand op als 'laatst'. Valt de run op een dinsdag
 tussen 07:00 en 10:00 Nederlandse tijd, dan telt de meting ook mee voor het
-gemiddelde op dinsdagochtend. De GitHub Action draait daarvoor elke dinsdag
-om het half uur.
+gemiddelde op dinsdagochtend.
+
+Met --lus blijft het script op dinsdagochtend zelf draaien: het meet elk half
+uur (om :01 en :31) tot 10:00 Nederlandse tijd en zet elke meting direct in de
+repository. Zo hangt de dinsdagmeting niet af van de geplande taken van GitHub,
+die vaak met flinke vertraging of helemaal niet starten.
 """
 import json
 import math
 import os
+import subprocess
 import sys
+import time
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -98,5 +104,47 @@ def main():
     print(f"{len(loc)} locaties, meting telt mee: {telt} ({lokaal:%a %H:%M})")
 
 
+def opslaan():
+    """Commit en push data/ovfiets.json (in de GitHub Action)."""
+    def git(*a):
+        return subprocess.run(["git", *a], cwd=ROOT).returncode
+    git("add", "data/ovfiets.json")
+    if git("diff", "--cached", "--quiet") == 0:
+        return
+    git("commit", "-q", "-m", f"OV-fietsmeting {datetime.now(NL):%Y-%m-%d %H:%M}")
+    for _ in range(4):
+        if git("pull", "-q", "--rebase") == 0 and git("push", "-q") == 0:
+            return
+        time.sleep(15)
+
+
+def lus():
+    while True:
+        try:
+            main()
+            opslaan()
+        except Exception as e:  # een mislukte meting mag de rest niet stoppen
+            print("meting mislukt:", e)
+        nu = datetime.now(NL)
+        if nu.weekday() != 1 or nu.hour >= VENSTER[1]:
+            return
+        # volgende meetmoment: :01 of :31, maar niet voor 07:01
+        if nu.hour < VENSTER[0]:
+            volgende = nu.replace(hour=VENSTER[0], minute=1, second=0, microsecond=0)
+        elif nu.minute < 31:
+            volgende = nu.replace(minute=31, second=0, microsecond=0)
+        else:
+            volgende = (nu.replace(minute=1, second=0, microsecond=0) + timedelta(hours=1))
+        if volgende.hour >= VENSTER[1]:
+            return
+        wacht = (volgende - nu).total_seconds()
+        print(f"volgende meting om {volgende:%H:%M}")
+        time.sleep(max(30, wacht))
+        subprocess.run(["git", "pull", "-q", "--rebase"], cwd=ROOT)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    if "--lus" in sys.argv:
+        lus()
+    else:
+        sys.exit(main())
