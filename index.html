@@ -320,7 +320,7 @@ function sluitT(){tp.classList.remove('open');tp.innerHTML='';routeL.clearLayers
 function openT(t){tOpen=t;tp.innerHTML=`<button class="x" aria-label="Sluiten" title="Sluiten">×</button>${popT(t)}`;tp.querySelector('.x').onclick=sluitT;tp.classList.add('open');tp.scrollTop=0;toonRoutes(t);}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tOpen)sluitT()});
 L.control.zoom({position:'topright'}).addTo(map);
-tLayers.aangedragen.addTo(map);tLayers.pvb.addTo(map);
+tLayers.aangedragen.addTo(map);
 // namen van terreinen tonen bij inzoomen
 const NZOOM={aangedragen:12,pvb:12,longlist:13.5};
 const nLayers={aangedragen:L.layerGroup(),pvb:L.layerGroup(),longlist:L.layerGroup()};
@@ -345,7 +345,7 @@ const busNear=L.layerGroup(),busRest=L.layerGroup();
    .bindPopup(`<div class="pop"><span class="tag" style="background:#0b6573">${hov?'HOV-halte':'Bushalte'}</span><h3>${esc(h.naam)}</h3><dl><dt>Dinsdag 07-10 u</dt><dd>${nl(h.vertrekPerUur,1)} vertrekken per uur</dd><dt>Lijnen</dt><dd style="white-space:normal">${esc(h.lijnen.join(', '))}</dd></dl></div>`,{maxWidth:300})
    .bindTooltip(`${esc(h.naam)} · ${nl(h.vertrekPerUur,1)} vertr./uur`,{direction:'top'}).addTo(hov?busNear:busRest)});
 function syncBus(){}
-layers.busnear=busNear.addTo(map);layers.busrest=busRest;
+layers.busnear=busNear;layers.busrest=busRest;
 const lowZ=()=>document.getElementById('map').classList.toggle('lowz',map.getZoom()<12.5);map.on('zoomend',lowZ);lowZ();
 Object.assign(layers,tLayers);
 
@@ -353,10 +353,10 @@ Object.assign(layers,tLayers);
 const cnt=k=>TT.filter(t=>t.lijst===k).length;
 const bh=B?B.haltes:[];
 const LG=[['aangedragen','Bedrijventerreinen: aangedragen','door stakeholders; grootte = arbeidsplaatsen',cnt('aangedragen'),C.aangedragen,'factory',true,'50%'],
-['pvb','Bedrijventerreinen: PVB-data','nieuw, drie of meer PVB-criteria',cnt('pvb'),C.pvb,'factory',true,'50%'],
+['pvb','Bedrijventerreinen: PVB-data','nieuw, drie of meer PVB-criteria',cnt('pvb'),C.pvb,'factory',false,'50%'],
 ['longlist','Bedrijventerreinen: longlist','overige terreinen in de regio',cnt('longlist'),C.longlist,'factory',false,'50%'],
 ['st','Treinstations','bolletje = OV-fietsen op dinsdagochtend',S.filter(s=>s.inGMR).length,'#1b2a4a','train',true,'5px'],
-['busnear','HOV-haltes','minstens 8 busvertrekken per uur in de ochtendspits',busNear.getLayers().length,'#0b6573','bus',true,'4px'],
+['busnear','HOV-haltes','minstens 8 busvertrekken per uur in de ochtendspits',busNear.getLayers().length,'#0b6573','bus',false,'4px'],
 ['busrest','Overige bushaltes','minder dan 8 vertrekken per uur',busRest.getLayers().length,'#3d9fac','bus',false,'4px'],
 ['pr','P+R-terreinen','auto parkeren, laatste stuk met OV of deelfiets',PRL.length,'#1f5fa8','park',true,'4px'],
 ['gw','Greenwheels','openbare deelauto, vaste standplaats',autos.filter(a=>a.t==='gw').length,C.gw,'car',true,'50%'],
