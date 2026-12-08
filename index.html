@@ -71,6 +71,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .ic .ovb{position:absolute;right:-7px;bottom:-7px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
 .ic.bus{border-radius:4px;background:#0b7a8a}
 .ic.bus.f1{background:#9ec9cf}.ic.bus.f2{background:#3d9fac}.ic.bus.f3{background:#0b6573}
+.tlab{font-size:11px;font-weight:600;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.88);border:0;box-shadow:none;color:#14161a;white-space:nowrap}
+.tlab::before{display:none}
+.tlab.longlist{font-weight:400;color:#5b6266}
 .rlab{font-size:11px;padding:2px 6px;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap}
 .pop table.rt{border-collapse:collapse;width:100%;font-size:12px;margin-top:2px}
 .pop table.rt th{color:var(--soft);font-weight:500;text-align:right;padding:1px 4px}
@@ -316,6 +319,12 @@ function openT(t){tOpen=t;tp.innerHTML=`<button class="x" aria-label="Sluiten" t
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tOpen)sluitT()});
 L.control.zoom({position:'topright'}).addTo(map);
 tLayers.aangedragen.addTo(map);tLayers.pvb.addTo(map);
+// namen van terreinen tonen bij inzoomen
+const NZOOM={aangedragen:12,pvb:12,longlist:13.5};
+const nLayers={aangedragen:L.layerGroup(),pvb:L.layerGroup(),longlist:L.layerGroup()};
+TT.forEach(t=>t.locs.forEach(ll=>L.tooltip({permanent:true,direction:'bottom',offset:[0,rad(t.banen)+4],className:'tlab '+t.lijst,interactive:false}).setLatLng(ll).setContent(esc(t.naam)).addTo(nLayers[t.lijst])));
+function syncNamen(){const z=map.getZoom();Object.keys(nLayers).forEach(k=>{const aan=map.hasLayer(tLayers[k])&&z>=NZOOM[k];if(aan&&!map.hasLayer(nLayers[k]))nLayers[k].addTo(map);if(!aan&&map.hasLayer(nLayers[k]))map.removeLayer(nLayers[k])})}
+map.on('zoomend',syncNamen);syncNamen();
 // P+R
 const prL=L.layerGroup();const PRL=PR?PR.locaties:[];
 PRL.forEach(p=>{
@@ -352,7 +361,7 @@ const LG=[['aangedragen','Bedrijventerreinen: aangedragen','door stakeholders; g
 ['mw','MyWheels','openbare deelauto, standplaats of zone',autos.filter(a=>a.t==='mw').length,C.mw,'car',true,'50%']];
 const legend=document.getElementById('legend');
 legend.innerHTML=LG.map(([k,t,s,n,col,ic,on,r])=>`<label><input type="checkbox" data-k="${k}" ${on?'checked':''}><span class="swi" style="background:${col};border-radius:${r}">${SVG[ic](col)}</span><span>${t}<small>${s}</small></span><span class="n">${n}</span></label>`).join('');
-legend.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;e.target.checked?layers[k].addTo(map):map.removeLayer(layers[k]);if(tLayers[k])syncBus()});
+legend.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;e.target.checked?layers[k].addTo(map):map.removeLayer(layers[k]);if(tLayers[k]){syncBus();syncNamen()}});
 syncBus();
 const lbl=heeftDinsdag?'Gemiddeld aantal OV-fietsen op dinsdagochtend':'OV-fietsen bij de laatste meting';
 document.getElementById('scale').innerHTML=`<span><b style="color:var(--ink)">${lbl}:</b></span><span><i style="background:var(--ok)"></i>10 of meer</span><span><i style="background:var(--mid)"></i>3 tot 10</span><span><i style="background:var(--bad)"></i>minder dan 3</span><span><i style="background:#b9c0c2"></i>geen actuele telling</span><span><i style="background:var(--none)"></i>geen OV-fiets</span>`+
