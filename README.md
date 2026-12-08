@@ -7,6 +7,7 @@ Kaart met de bedrijventerreinen, treinstations, OV-fietsbeschikbaarheid en openb
 - `data/stations.json`: treinstations in en tot 6 km rond de GMR (Rijden de Treinen, stationslijst).
 - `data/ovfiets.json`: OV-fietsmetingen. Wordt bijgewerkt door de GitHub Action `OV-fiets meten`: elke dinsdag tussen 07:00 en 10:00 om het half uur (telt mee voor het dinsdaggemiddelde) en dagelijks een momentopname.
 - `data/bushaltes.json`: bushaltes met vertrekken per uur op dinsdag 07:00-10:00 uit de GTFS-dienstregeling van OVapi. Wordt op de 2e van elke maand bijgewerkt door de Action `Busdienstregeling bijwerken`.
+- `data/routes.json`: fietsroutes per terrein naar alle treinstations en P+R-terreinen binnen 7,5 km fietsen (routing.openstreetmap.de, berekend 8 december 2026). Opnieuw berekenen als terreinen, stations of P+R's veranderen.
 - `data/pr.json`: P+R-locaties uit het Nationaal Parkeerregister van de RDW.
 - `data/gemeenten.json`: gemeentegrenzen (PDOK).
 - Openbare deelauto's (Greenwheels en MyWheels) komen live uit de repository `Deelautogmr`.

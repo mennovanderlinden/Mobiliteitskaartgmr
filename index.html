@@ -71,6 +71,12 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .ic .ovb{position:absolute;right:-7px;bottom:-7px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
 .ic.bus{border-radius:4px;background:#0b7a8a}
 .ic.bus.f1{background:#9ec9cf}.ic.bus.f2{background:#3d9fac}.ic.bus.f3{background:#0b6573}
+.rlab{font-size:11px;padding:2px 6px;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap}
+.pop table.rt{border-collapse:collapse;width:100%;font-size:12px;margin-top:2px}
+.pop table.rt th{color:var(--soft);font-weight:500;text-align:right;padding:1px 4px}
+.pop table.rt td{padding:1px 4px;text-align:right;white-space:nowrap}
+.pop table.rt td:first-child,.pop table.rt th:first-child{text-align:left;white-space:normal}
+.pop .rp{display:inline-block;background:#1f5fa8;color:#fff;border-radius:3px;font-size:10px;padding:0 3px}
 .ic.pr{width:20px;height:20px;border-radius:4px;background:#1f5fa8}
 .lowz .ic.pr{transform:scale(.7)}
 .ic.car{width:18px;height:18px;border-radius:50%;border-width:1.5px}
@@ -131,6 +137,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 <p><b>Stations</b>: alle treinstations in de achttien GMR-gemeenten, plus stations tot zes kilometer buiten de regio (lichter weergegeven). Bron: Rijden de Treinen, stationslijst.</p>
 <p><b>Bus en HOV</b>: alle bushaltes met een vertrek op dinsdagochtend, uit de landelijke dienstregeling (GTFS van OVapi). Per halte telt de kaart de vertrekken tussen 07:00 en 10:00 op een dinsdag, beide richtingen samen, gedeeld door drie. Een halte met minstens 8 vertrekken per uur (gemiddeld elk kwartier per richting) telt als HOV-halte; die staan standaard aan. Haltes met minder vertrekken staan onder Overige bushaltes. De dienstregeling wordt elke maand opnieuw ingelezen.</p>
 <p><b>Fietsafstand</b>: per terrein de fietsroute over de weg naar het dichtstbijzijnde treinstation en de dichtstbijzijnde HOV-halte, berekend met de fietsrouteplanner van OpenStreetMap (routing.openstreetmap.de), vanaf het midden van het terrein. De reistijd gaat uit van gewoon fietstempo; met een e-bike is het sneller. De PVB-criteria in de pop-up gebruiken nog de fietsafstand uit de PVB-datatool.</p>
+<p><b>Fietsroutes</b>: klik op een terrein om de fietsroutes te zien naar alle treinstations en P+R-terreinen binnen 7,5 km fietsen (doorgetrokken lijn: station, gestippeld: P+R). Bij elke route staan de afstand en de reistijd met een gewone fiets (15 km/u) en een elektrische fiets (20 km/u). De routes zijn berekend met de fietsrouteplanner van OpenStreetMap vanaf het midden van het terrein; een vaste route per terrein, dus niet live.</p>
 <p><b>OV-fiets</b>: het aantal beschikbare OV-fietsen per station uit de openbare OV-fietsfeed van openOV (gegevens NS). Elke dinsdag tussen 07:00 en 10:00 meet de kaart om het half uur; het gemiddelde over al die metingen bepaalt de kleur. NS publiceert geen historische cijfers, dus het gemiddelde bouwt zich vanaf december 2026 op. Zolang er nog geen dinsdagmeting is, toont de kaart de laatste momentopname. Een station zonder OV-fietslocatie in de feed is grijs.</p>
 <p>Achtergrondkaart en gemeentegrenzen: PDOK (Kadaster). Gemaakt door <a href="https://gedragsbeweging.nl/">Gedragsbeweging</a>.</p>
 </div>
@@ -143,8 +150,8 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const nl=(v,d=0)=>v==null?'–':Number(v).toLocaleString('nl-NL',{minimumFractionDigits:d,maximumFractionDigits:d});
 const v=new Date().toISOString().slice(0,13);
 async function get(urls){for(const u of urls){try{const r=await fetch(u+(u.includes('?')?'&':'?')+'v='+v,{cache:'no-cache'});if(r.ok)return await r.json()}catch(e){}}return null}
-const [T,S,G,O,B,PR,D]=await Promise.all([
-  get(['data/terreinen.json']),get(['data/stations.json']),get(['data/gemeenten.json']),get(['data/ovfiets.json']),get(['data/bushaltes.json']),get(['data/pr.json']),
+const [T,S,G,O,B,PR,R,D]=await Promise.all([
+  get(['data/terreinen.json']),get(['data/stations.json']),get(['data/gemeenten.json']),get(['data/ovfiets.json']),get(['data/bushaltes.json']),get(['data/pr.json']),get(['data/routes.json']),
   get(['https://mennovanderlinden.github.io/Deelautogmr/data.json','https://raw.githubusercontent.com/mennovanderlinden/Deelautogmr/main/data.json'])
 ]);
 if(!T||!S||!G){document.getElementById('upd').textContent='De data kon niet worden geladen. Probeer het later opnieuw.';return}
@@ -240,11 +247,30 @@ TT.forEach(t=>{
 });
 const fD=x=>x?new Date(x+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long'}):'';
 const crit=['500+ banen','station 1-3 km','OV-score bus laag','ver naar bus','fietsscore goed'];
+// fietsroutes naar stations en P+R binnen 7,5 km
+const RT=R?R.routes:{};const VF=15,VE=20;
+const minF=m=>Math.round(m/1000/VF*60),minE=m=>Math.round(m/1000/VE*60);
+const RCOL={station:'#1d2b53',pr:'#1f5fa8'};
+function decPoly(str){let i=0,lat=0,lng=0,o=[];while(i<str.length){let b,sh=0,r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);lat+=r&1?~(r>>1):r>>1;sh=0;r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);lng+=r&1?~(r>>1):r>>1;o.push([lat/1e5,lng/1e5])}return o}
+const routeL=L.layerGroup();
+function toonRoutes(t){routeL.clearLayers();const rs=RT[t.naam]||[];if(!rs.length)return;routeL.addTo(map);const bb=L.latLngBounds(t.locs);
+  const eind=rs.map(r=>{const p=decPoly(r.geom);return p[p.length-1]});
+  const naast=(i,type)=>rs.findIndex((q,j)=>j!==i&&q.type===type&&km(eind[i][0],eind[i][1],eind[j][0],eind[j][1])<0.4);
+  rs.slice().reverse().forEach((r,ri)=>{const i=rs.length-1-ri;const pts=decPoly(r.geom);if(pts.length<2)return;bb.extend(pts);
+    L.polyline(pts,{pane:'terr',color:'#fff',weight:8,opacity:.9,interactive:false}).addTo(routeL);
+    const lijn=L.polyline(pts,{pane:'terr',color:RCOL[r.type],weight:4.5,opacity:.95,dashArray:r.type==='pr'?'8 6':null}).addTo(routeL);
+    const lab=`${r.type==='pr'?'P+R ':''}${esc(r.naam)} · ${nl(r.m/1000,1)} km · fiets ${minF(r.m)} min · e-bike ${minE(r.m)} min`;
+    lijn.bindTooltip(lab,{sticky:true});
+    if(r.type==='pr'&&naast(i,'station')>=0)return;
+    const metPR=r.type==='station'&&naast(i,'pr')>=0;
+    L.tooltip({permanent:true,direction:'right',offset:[8,0],className:'rlab'}).setLatLng(pts[pts.length-1]).setContent(lab+(metPR?' · met P+R':'')).addTo(routeL);});
+  setTimeout(()=>map.fitBounds(bb,{paddingTopLeft:[30,420],paddingBottomRight:[30,30],maxZoom:14,animate:true}),300);}
 function popT(t){
   const c=t.crit.map((x,i)=>`<span title="${crit[i]}: ${x===1?'voldoet':x===0?'voldoet niet':'onbekend'}">${x===1?'●':x===0?'○':'·'}</span>`).join('');
   return `<div class="pop"><span class="tag" style="background:${C[t.lijst]}">${LIJST[t.lijst]}</span><h3>${esc(t.naam)}</h3><p class="k">${esc(t.gemeente)}${t.kern&&t.kern!==t.gemeente?', '+esc(t.kern):''}${t.type?' · '+esc(t.type):''}</p>
   <dl><dt>Arbeidsplaatsen</dt><dd>${t.banen?'ca. '+nl(t.banen):'–'}</dd>${t.ha?`<dt>Omvang</dt><dd>${nl(t.ha,1)} ha bruto</dd>`:''}${t.ncrit!=null?`<dt>PVB-criteria</dt><dd><span class="crit">${c}</span> ${t.ncrit} van 5</dd>`:''}${t.werkgevers?`<dt>Werkgevers</dt><dd style="white-space:normal">${esc(t.werkgevers)}</dd>`:''}</dl>
   <div class="sec"><b>Fietsen naar trein en HOV</b><dl><dt>Station</dt><dd style="white-space:normal">${t.fStation?`${esc(t.fStation.naam)}, ${nl(t.fStation.m/1000,1)} km (ca. ${t.fStation.min} min)`:'–'}</dd><dt>OV-fiets</dt><dd>${ovTekst(t.ov)}</dd><dt>HOV-halte</dt><dd style="white-space:normal">${t.fHov?`${esc(t.fHov.naam)}, ${nl(t.fHov.m/1000,1)} km (ca. ${t.fHov.min} min); ${nl(t.fHov.vpu)} vertr./uur, lijn ${esc(t.fHov.lijnen.slice(0,6).join(', '))}`:'–'}</dd>${t.ovscore!=null?`<dt>OV-score bus</dt><dd>${nl(t.ovscore)} (PVB, 0-100)</dd>`:''}${t.fietsscore?`<dt>Fietsscore</dt><dd>${esc(t.fietsscore)} (PVB)</dd>`:''}</dl><p class="k" style="margin:4px 0 0;font-size:12px">Fietsroute over de weg (OpenStreetMap) vanaf het midden van het terrein. HOV-halte: minstens 8 busvertrekken per uur op dinsdag 07-10 u, beide richtingen samen.</p></div>
+  ${(RT[t.naam]||[]).length?`<div class="sec"><b>Fietsroutes binnen 7,5 km</b><table class="rt"><thead><tr><th></th><th>km</th><th>fiets</th><th>e-bike</th></tr></thead><tbody>${RT[t.naam].map(r=>`<tr><td>${r.type==='pr'?'<span class="rp">P+R</span> ':''}${esc(r.naam)}</td><td>${nl(r.m/1000,1)}</td><td>${minF(r.m)} min</td><td>${minE(r.m)} min</td></tr>`).join('')}</tbody></table><p class="k" style="margin:4px 0 0;font-size:12px">Routes staan op de kaart. Fiets ${VF} km/u, e-bike ${VE} km/u.</p></div>`:`<div class="sec"><b>Fietsroutes binnen 7,5 km</b><span class="k">Geen station of P+R binnen 7,5 km fietsen.</span></div>`}
   <div class="sec"><b>P+R</b>${t.pr?`<dl><dt>Dichtstbij</dt><dd style="white-space:normal">${esc(t.pr)}, ${nl(t.prM)} m</dd></dl><p class="k" style="margin:4px 0 0;font-size:12px">Gemeten vanaf de terreingrens. Auto naar de P+R, laatste stuk op de deelfiets.</p>`:'–'}</div>
   <div class="sec"><b>Openbare deelauto’s</b><dl><dt>Binnen 500 m</dt><dd>${t.nGW} Greenwheels, ${t.nMW} MyWheels</dd><dt>Dichtstbij</dt><dd style="white-space:normal">${t.dichtst?`${nl(t.dichtstM)} m, ${esc(t.dichtst)}`:'–'}</dd></dl><p class="k" style="margin:4px 0 0;font-size:12px">Gemeten vanaf de terreingrens, stand ${esc(fD(T.deelautoStand))}.</p></div></div>`}
 const tLayers={aangedragen:L.layerGroup(),pvb:L.layerGroup(),longlist:L.layerGroup()};
@@ -253,7 +279,7 @@ const tMark={};
 [...TT].sort((a,b)=>(b.banen||0)-(a.banen||0)).forEach(t=>{
   const d=Math.round(2*rad(t.banen)+6);
   tMark[t.naam]=t.locs.map(([la,lo])=>L.marker([la,lo],{pane:'terr',icon:L.divIcon({className:'',html:`<div class="ic ter ${t.lijst}" style="background:${C[t.lijst]};width:${d}px;height:${d}px">${SVG.factory()}</div>`,iconSize:[d,d],iconAnchor:[d/2,d/2],popupAnchor:[0,-d/2]})})
-    .bindPopup(popT(t),{maxWidth:320}).bindTooltip(`${esc(t.naam)}${t.banen?' · ca. '+nl(t.banen)+' banen':''}`,{direction:'top'}).addTo(tLayers[t.lijst]));
+    .bindPopup(popT(t),{maxWidth:340,maxHeight:360}).on('popupopen',()=>toonRoutes(t)).on('popupclose',()=>routeL.clearLayers()).bindTooltip(`${esc(t.naam)}${t.banen?' · ca. '+nl(t.banen)+' banen':''}`,{direction:'top'}).addTo(tLayers[t.lijst]));
 });
 tLayers.aangedragen.addTo(map);tLayers.pvb.addTo(map);
 // P+R
