@@ -339,22 +339,12 @@ const nLayers={aangedragen:L.layerGroup(),pvb:L.layerGroup(),longlist:L.layerGro
 TT.forEach(t=>t.locs.forEach(ll=>L.tooltip({permanent:true,direction:'bottom',offset:[0,rad(t.banen)+4],className:'tlab '+t.lijst,interactive:false}).setLatLng(ll).setContent(esc(t.naam)).addTo(nLayers[t.lijst])));
 function syncNamen(){const z=map.getZoom();Object.keys(nLayers).forEach(k=>{const aan=map.hasLayer(tLayers[k])&&z>=NZOOM[k];if(aan&&!map.hasLayer(nLayers[k]))nLayers[k].addTo(map);if(!aan&&map.hasLayer(nLayers[k]))map.removeLayer(nLayers[k])})}
 map.on('zoomend',syncNamen);syncNamen();
-// HAN-locaties met e-bikeroutes onderling
-const hanL=L.layerGroup();const HL=HAN?HAN.locaties:[],HR=HAN?HAN.routes:[];
-function toonHan(l){routeL.clearLayers();labs=[];routeL.addTo(map);map.getContainer().classList.add('rmode');const bb=L.latLngBounds([[l.lat,l.lng]]);
-  HR.filter(r=>r.van===l.id||r.naar===l.id).forEach(r=>{let pts=decPoly(r.geom);if(r.naar===l.id)pts=pts.slice().reverse();bb.extend(pts);
-    const doel=HL.find(x=>x.id===(r.van===l.id?r.naar:r.van));
-    L.polyline(pts,{pane:'terr',color:'#fff',weight:8,opacity:.9,interactive:false}).addTo(routeL);
-    const lab=`${esc(doel.naam)} · ${nl(r.m/1000,1)} km · e-bike ${minE(r.m)} min · fiets ${minF(r.m)} min`;
-    L.polyline(pts,{pane:'terr',color:'#b0175f',weight:4.5,opacity:.95}).bindTooltip(lab,{sticky:true}).addTo(routeL);
-    labs.push({m:r.m,tt:L.tooltip({permanent:true,direction:'right',offset:[8,0],className:'rlab'}).setLatLng(pts[pts.length-1]).setContent(lab).addTo(routeL)});});
-  map.once('moveend',ontwar);map.fitBounds(bb,{...PAD(),maxZoom:14,animate:true});setTimeout(ontwar,700);}
+// HAN-locaties
+const hanL=L.layerGroup();const HL=HAN?HAN.locaties:[];
 HL.forEach(l=>{
-  const rs=HR.filter(r=>r.van===l.id||r.naar===l.id).map(r=>({r,doel:HL.find(x=>x.id===(r.van===l.id?r.naar:r.van))})).sort((a,b)=>a.r.m-b.r.m);
-  const pop=`<div class="pop"><span class="tag" style="background:#b0175f">HAN-locatie</span><h3>${esc(l.naam)}</h3><p class="k">${esc(l.adres)}</p><dl><dt>Gebouwen</dt><dd style="white-space:normal">${l.gebouwen.map(esc).join('<br>')}</dd></dl><div class="sec"><b>Naar de andere HAN-locaties</b><table class="rt"><thead><tr><th></th><th>km</th><th>e-bike</th><th>fiets</th></tr></thead><tbody>${rs.map(x=>`<tr><td>${esc(x.doel.naam)}</td><td>${nl(x.r.m/1000,1)}</td><td>${minE(x.r.m)} min</td><td>${minF(x.r.m)} min</td></tr>`).join('')}</tbody></table><p class="k" style="margin:4px 0 0;font-size:12px">Fietsroute (OpenStreetMap). E-bike ${VE} km/u, fiets ${VF} km/u.</p></div></div>`;
+  const pop=`<div class="pop"><span class="tag" style="background:#b0175f">HAN-locatie</span><h3>${esc(l.naam)}</h3><p class="k">${esc(l.adres)}</p><dl><dt>Gebouwen</dt><dd style="white-space:normal">${l.gebouwen.map(esc).join('<br>')}</dd></dl></div>`;
   L.marker([l.lat,l.lng],{pane:'auto',icon:L.divIcon({className:'',html:`<div class="ic han">${SVG.cap()}</div>`,iconSize:[22,22],iconAnchor:[11,11],popupAnchor:[0,-12]})})
-   .bindTooltip(esc(l.naam),{direction:'top'})
-   .on('click',()=>{map.closePopup();const tp=document.getElementById('tpanel');tOpen=l;tp.innerHTML=`<button class="x" aria-label="Sluiten" title="Sluiten">×</button>${pop}`;tp.querySelector('.x').onclick=sluitT;tp.classList.add('open');tp.scrollTop=0;toonHan(l)}).addTo(hanL)});
+   .bindPopup(pop,{maxWidth:300}).bindTooltip(esc(l.naam),{direction:'top'}).addTo(hanL)});
 layers.han=hanL.addTo(map);
 // P+R
 const prL=L.layerGroup();const PRL=PR?PR.locaties:[];
@@ -387,7 +377,7 @@ const LG=[['aangedragen','Shortlist bedrijventerreinen','aangedragen door stakeh
 ['st','Treinstations','bolletje = OV-fietsen op dinsdagochtend',S.filter(s=>s.inGMR).length,'#ffc917','trainNS',true,'5px'],
 ['busnear','HOV-haltes','minstens 8 busvertrekken per uur in de ochtendspits',busNear.getLayers().length,'#0b6573','bus',false,'4px'],
 ['busrest','Overige bushaltes','minder dan 8 vertrekken per uur',busRest.getLayers().length,'#3d9fac','bus',false,'4px'],
-['han','HAN-locaties','klik voor e-bikeroutes tussen de locaties',HL.length,'#b0175f','cap',true,'5px'],
+['han','HAN-locaties','campussen en gebouwen van de HAN',HL.length,'#b0175f','cap',true,'5px'],
 ['pr','P+R-terreinen','los terrein; bij een station: blauwe P op het stationsicoon',PRL.length,'#1f5fa8','park',true,'4px'],
 ['gw','Greenwheels','openbare deelauto, vaste standplaats',autos.filter(a=>a.t==='gw').length,C.gw,'car',false,'50%'],
 ['mw','MyWheels','openbare deelauto, standplaats of zone',autos.filter(a=>a.t==='mw').length,C.mw,'car',false,'50%']];
