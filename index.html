@@ -86,6 +86,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .pop .rt-tr svg{width:11px;height:11px}
 .pop .rp.hv{background:#0b6573}
 .pop .rp{display:inline-block;background:#1f5fa8;color:#fff;border-radius:3px;font-size:10px;padding:0 3px}
+.ic.han{width:22px;height:22px;border-radius:5px;background:#b0175f}
 .ic.pr{width:20px;height:20px;border-radius:4px;background:#1f5fa8}
 .lowz .ic.pr{transform:scale(.7)}
 .ic.car{width:18px;height:18px;border-radius:50%;border-width:1.5px}
@@ -167,8 +168,8 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const nl=(v,d=0)=>v==null?'–':Number(v).toLocaleString('nl-NL',{minimumFractionDigits:d,maximumFractionDigits:d});
 const v=new Date().toISOString().slice(0,13);
 async function get(urls){for(const u of urls){try{const r=await fetch(u+(u.includes('?')?'&':'?')+'v='+v,{cache:'no-cache'});if(r.ok)return await r.json()}catch(e){}}return null}
-const [T,S,G,O,B,PR,R,D]=await Promise.all([
-  get(['data/terreinen.json']),get(['data/stations.json']),get(['data/gemeenten.json']),get(['data/ovfiets.json']),get(['data/bushaltes.json']),get(['data/pr.json']),get(['data/routes.json']),
+const [T,S,G,O,B,PR,R,HAN,D]=await Promise.all([
+  get(['data/terreinen.json']),get(['data/stations.json']),get(['data/gemeenten.json']),get(['data/ovfiets.json']),get(['data/bushaltes.json']),get(['data/pr.json']),get(['data/routes.json']),get(['data/han.json']),
   get(['https://mennovanderlinden.github.io/Deelautogmr/data.json','https://raw.githubusercontent.com/mennovanderlinden/Deelautogmr/main/data.json'])
 ]);
 if(!T||!S||!G){document.getElementById('upd').textContent='De data kon niet worden geladen. Probeer het later opnieuw.';return}
@@ -180,6 +181,7 @@ const SVG={
  trainNS:()=>SVG.train("#ffc917","#003082"),
  bus:c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="15.5" rx="2.6" fill="#fff"/><rect x="5.8" y="5" width="12.4" height="6.2" rx="1" fill="${c}"/><circle cx="8" cy="14.6" r="1.2" fill="${c}"/><circle cx="16" cy="14.6" r="1.2" fill="${c}"/><rect x="5.6" y="17.5" width="3.2" height="3.6" rx="1" fill="#fff"/><rect x="15.2" y="17.5" width="3.2" height="3.6" rx="1" fill="#fff"/></svg>`,
  car:c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11.5 6.3 6.8A2.2 2.2 0 0 1 8.4 5.4h7.2a2.2 2.2 0 0 1 2.1 1.4l1.8 4.7v6a1 1 0 0 1-1 1h-1.6a1 1 0 0 1-1-1V16.4H8.1v1.1a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1z" fill="#fff"/><path d="M7.1 10.8 8.3 7.6h7.4l1.2 3.2z" fill="${c}"/><circle cx="8" cy="13.6" r="1.2" fill="${c}"/><circle cx="16" cy="13.6" r="1.2" fill="${c}"/></svg>`,
+ cap:()=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 1.5 9 12 14l8.5-4.05V16h1.6V9z" fill="#fff"/><path d="M6 12.2V16c0 1.6 2.7 3 6 3s6-1.4 6-3v-3.8l-6 2.9z" fill="#fff"/></svg>`,
  park:c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="17.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="16" fill="#fff">P</text></svg>`,
  factory:()=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5V10.2l5 3.1v-3.1l5 3.1v-3.1l4 2.5V3.5h3.5v17z" fill="#fff"/></svg>`
 };
@@ -337,6 +339,23 @@ const nLayers={aangedragen:L.layerGroup(),pvb:L.layerGroup(),longlist:L.layerGro
 TT.forEach(t=>t.locs.forEach(ll=>L.tooltip({permanent:true,direction:'bottom',offset:[0,rad(t.banen)+4],className:'tlab '+t.lijst,interactive:false}).setLatLng(ll).setContent(esc(t.naam)).addTo(nLayers[t.lijst])));
 function syncNamen(){const z=map.getZoom();Object.keys(nLayers).forEach(k=>{const aan=map.hasLayer(tLayers[k])&&z>=NZOOM[k];if(aan&&!map.hasLayer(nLayers[k]))nLayers[k].addTo(map);if(!aan&&map.hasLayer(nLayers[k]))map.removeLayer(nLayers[k])})}
 map.on('zoomend',syncNamen);syncNamen();
+// HAN-locaties met e-bikeroutes onderling
+const hanL=L.layerGroup();const HL=HAN?HAN.locaties:[],HR=HAN?HAN.routes:[];
+function toonHan(l){routeL.clearLayers();labs=[];routeL.addTo(map);map.getContainer().classList.add('rmode');const bb=L.latLngBounds([[l.lat,l.lng]]);
+  HR.filter(r=>r.van===l.id||r.naar===l.id).forEach(r=>{let pts=decPoly(r.geom);if(r.naar===l.id)pts=pts.slice().reverse();bb.extend(pts);
+    const doel=HL.find(x=>x.id===(r.van===l.id?r.naar:r.van));
+    L.polyline(pts,{pane:'terr',color:'#fff',weight:8,opacity:.9,interactive:false}).addTo(routeL);
+    const lab=`${esc(doel.naam)} · ${nl(r.m/1000,1)} km · e-bike ${minE(r.m)} min · fiets ${minF(r.m)} min`;
+    L.polyline(pts,{pane:'terr',color:'#b0175f',weight:4.5,opacity:.95}).bindTooltip(lab,{sticky:true}).addTo(routeL);
+    labs.push({m:r.m,tt:L.tooltip({permanent:true,direction:'right',offset:[8,0],className:'rlab'}).setLatLng(pts[pts.length-1]).setContent(lab).addTo(routeL)});});
+  map.once('moveend',ontwar);map.fitBounds(bb,{...PAD(),maxZoom:14,animate:true});setTimeout(ontwar,700);}
+HL.forEach(l=>{
+  const rs=HR.filter(r=>r.van===l.id||r.naar===l.id).map(r=>({r,doel:HL.find(x=>x.id===(r.van===l.id?r.naar:r.van))})).sort((a,b)=>a.r.m-b.r.m);
+  const pop=`<div class="pop"><span class="tag" style="background:#b0175f">HAN-locatie</span><h3>${esc(l.naam)}</h3><p class="k">${esc(l.adres)}</p><dl><dt>Gebouwen</dt><dd style="white-space:normal">${l.gebouwen.map(esc).join('<br>')}</dd></dl><div class="sec"><b>Naar de andere HAN-locaties</b><table class="rt"><thead><tr><th></th><th>km</th><th>e-bike</th><th>fiets</th></tr></thead><tbody>${rs.map(x=>`<tr><td>${esc(x.doel.naam)}</td><td>${nl(x.r.m/1000,1)}</td><td>${minE(x.r.m)} min</td><td>${minF(x.r.m)} min</td></tr>`).join('')}</tbody></table><p class="k" style="margin:4px 0 0;font-size:12px">Fietsroute (OpenStreetMap). E-bike ${VE} km/u, fiets ${VF} km/u.</p></div></div>`;
+  L.marker([l.lat,l.lng],{pane:'auto',icon:L.divIcon({className:'',html:`<div class="ic han">${SVG.cap()}</div>`,iconSize:[22,22],iconAnchor:[11,11],popupAnchor:[0,-12]})})
+   .bindTooltip(esc(l.naam),{direction:'top'})
+   .on('click',()=>{map.closePopup();const tp=document.getElementById('tpanel');tOpen=l;tp.innerHTML=`<button class="x" aria-label="Sluiten" title="Sluiten">×</button>${pop}`;tp.querySelector('.x').onclick=sluitT;tp.classList.add('open');tp.scrollTop=0;toonHan(l)}).addTo(hanL)});
+layers.han=hanL.addTo(map);
 // P+R
 const prL=L.layerGroup();const PRL=PR?PR.locaties:[];
 PRL.filter(p=>!S.some(s=>km(p.lat,p.lng,s.lat,s.lng)<0.4)).forEach(p=>{
@@ -368,6 +387,7 @@ const LG=[['aangedragen','Shortlist bedrijventerreinen','aangedragen door stakeh
 ['st','Treinstations','bolletje = OV-fietsen op dinsdagochtend',S.filter(s=>s.inGMR).length,'#ffc917','trainNS',true,'5px'],
 ['busnear','HOV-haltes','minstens 8 busvertrekken per uur in de ochtendspits',busNear.getLayers().length,'#0b6573','bus',false,'4px'],
 ['busrest','Overige bushaltes','minder dan 8 vertrekken per uur',busRest.getLayers().length,'#3d9fac','bus',false,'4px'],
+['han','HAN-locaties','klik voor e-bikeroutes tussen de locaties',HL.length,'#b0175f','cap',true,'5px'],
 ['pr','P+R-terreinen','los terrein; bij een station: blauwe P op het stationsicoon',PRL.length,'#1f5fa8','park',true,'4px'],
 ['gw','Greenwheels','openbare deelauto, vaste standplaats',autos.filter(a=>a.t==='gw').length,C.gw,'car',false,'50%'],
 ['mw','MyWheels','openbare deelauto, standplaats of zone',autos.filter(a=>a.t==='mw').length,C.mw,'car',false,'50%']];
